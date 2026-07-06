@@ -1,4 +1,18 @@
+import type { TelemetryHistory } from "../hooks/useTelemetryHistory";
 import type { FanctrlConfig, FanctrlState, TelemetrySnapshot } from "../lib/types";
+
+export function emptyHistory(): TelemetryHistory {
+  return { temperature: [], effectiveTemperature: [], speed: [], rpm: [] };
+}
+
+export function sampleHistory(): TelemetryHistory {
+  return {
+    temperature: [50, 55, 60],
+    effectiveTemperature: [49, 54, 59],
+    speed: [10, 20, 30],
+    rpm: [2000, 2400, 2800],
+  };
+}
 
 export function sampleConfig(): FanctrlConfig {
   return {

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Banner } from "./components/ui";
 import { useSettings } from "./hooks/useSettings";
 import { useTelemetry } from "./hooks/useTelemetry";
+import { useTelemetryHistory } from "./hooks/useTelemetryHistory";
 import { useTheme } from "./hooks/useTheme";
 import { CurveEditorPage } from "./pages/CurveEditorPage";
 import { DashboardPage } from "./pages/DashboardPage";
@@ -20,6 +21,8 @@ const TABS: { id: Tab; label: string }[] = [
 function App() {
   const [tab, setTab] = useState<Tab>("dashboard");
   const telemetry = useTelemetry();
+  // History lives here so it keeps accumulating while other tabs are shown.
+  const history = useTelemetryHistory(telemetry);
   const { settings, update, loaded } = useSettings();
   useTheme(settings.theme);
   useInitialWindowVisibility(loaded, settings.startMinimized);
@@ -69,7 +72,7 @@ function App() {
           </div>
         )}
 
-        {tab === "dashboard" && <DashboardPage telemetry={telemetry} />}
+        {tab === "dashboard" && <DashboardPage telemetry={telemetry} history={history} />}
         {tab === "curves" && <CurveEditorPage telemetry={telemetry} />}
         {tab === "service" && <ServicePage probe={probe} />}
         {tab === "settings" && (

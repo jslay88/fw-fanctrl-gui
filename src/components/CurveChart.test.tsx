@@ -143,7 +143,7 @@ describe("CurveChart", () => {
   it("keeps the context menu inside the chart near the edges", () => {
     render(<CurveChart curve={curve} onChange={vi.fn()} />);
     const svg = mockChartRect();
-    const wrapper = svg.parentElement as HTMLElement;
+    const wrapper = svg.parentElement!;
     wrapper.getBoundingClientRect = svg.getBoundingClientRect;
 
     fireEvent.contextMenu(screen.getByTestId("curve-point-2"), {

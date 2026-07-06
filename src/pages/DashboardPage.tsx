@@ -1,10 +1,13 @@
 import { useState } from "react";
+import { Sparkline } from "../components/Sparkline";
 import { Banner, Button, Card } from "../components/ui";
+import type { TelemetryHistory } from "../hooks/useTelemetryHistory";
 import { api } from "../lib/ipc";
 import type { TelemetrySnapshot } from "../lib/types";
 
 interface DashboardPageProps {
   telemetry: TelemetrySnapshot | null;
+  history: TelemetryHistory;
 }
 
 const POWER_LABELS: Record<string, string> = {
@@ -14,7 +17,7 @@ const POWER_LABELS: Record<string, string> = {
 };
 
 /** Live status: strategy, temperatures, fan speed/RPM, and quick controls. */
-export function DashboardPage({ telemetry }: DashboardPageProps) {
+export function DashboardPage({ telemetry, history }: DashboardPageProps) {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -56,13 +59,23 @@ export function DashboardPage({ telemetry }: DashboardPageProps) {
           label="Temperature"
           value={`${state.temperature.toFixed(1)}°C`}
           detail={`avg ${state.movingAverageTemperature.toFixed(1)}°C`}
+          history={history.temperature}
+          historyMax={100}
         />
         <Metric
           label="Effective temp"
           value={`${state.effectiveTemperature.toFixed(1)}°C`}
           detail="used for the curve"
+          history={history.effectiveTemperature}
+          historyMax={100}
         />
-        <Metric label="Fan speed" value={`${String(Math.round(state.speed))}%`} detail="target" />
+        <Metric
+          label="Fan speed"
+          value={`${String(Math.round(state.speed))}%`}
+          detail="target"
+          history={history.speed}
+          historyMax={100}
+        />
         <Metric
           label="Fan RPM"
           value={
@@ -75,6 +88,7 @@ export function DashboardPage({ telemetry }: DashboardPageProps) {
               ? `${String(telemetry.fanRpms.length)} fans`
               : "measured"
           }
+          history={history.rpm}
         />
       </div>
 
@@ -130,14 +144,26 @@ export function DashboardPage({ telemetry }: DashboardPageProps) {
   );
 }
 
-function Metric({ label, value, detail }: { label: string; value: string; detail: string }) {
+interface MetricProps {
+  label: string;
+  value: string;
+  detail: string;
+  history: number[];
+  /** Fixed axis maximum (e.g. 100 for percentages); omit for auto-scale. */
+  historyMax?: number;
+}
+
+function Metric({ label, value, detail, history, historyMax }: MetricProps) {
   return (
-    <Card>
-      <p className="text-xs font-medium tracking-wide text-zinc-500 uppercase dark:text-zinc-400">
-        {label}
-      </p>
-      <p className="mt-1 text-2xl font-semibold">{value}</p>
-      <p className="text-xs text-zinc-500 dark:text-zinc-400">{detail}</p>
+    <Card className="relative overflow-hidden">
+      <Sparkline values={history} max={historyMax} label={label} />
+      <div className="relative">
+        <p className="text-xs font-medium tracking-wide text-zinc-500 uppercase dark:text-zinc-400">
+          {label}
+        </p>
+        <p className="mt-1 text-2xl font-semibold">{value}</p>
+        <p className="text-xs text-zinc-500 dark:text-zinc-400">{detail}</p>
+      </div>
     </Card>
   );
 }
