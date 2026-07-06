@@ -44,7 +44,8 @@ A graphical fan curve editor, live telemetry dashboard, and tray profile switche
 ### Arch Linux (AUR)
 
 ```bash
-paru -S fw-fanctrl-gui-bin   # or yay, etc.
+paru -S fw-fanctrl-gui-bin   # prebuilt from the latest release (or yay, etc.)
+paru -S fw-fanctrl-gui-git   # build from the latest main
 ```
 
 ### Debian / Ubuntu / Fedora / AppImage

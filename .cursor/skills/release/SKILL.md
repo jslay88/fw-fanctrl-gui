@@ -53,3 +53,7 @@ git push origin main v<version>
   linuxdeploy's bundled strip cannot handle modern glibc `.relr.dyn` sections.
 - The AUR PKGBUILD is generated from `packaging/aur/PKGBUILD.template` by substituting
   `@VERSION@`, `@SHA256@` (of the released .deb), and `@LICENSE_SHA256@`.
+- `fw-fanctrl-gui-git` (`packaging/aur/PKGBUILD-git`) is NOT part of the release
+  workflow. VCS packages self-version via `pkgver()`; it is published to the AUR
+  manually, once, and only re-pushed when the build steps or dependencies change
+  (regenerate `.SRCINFO` with `makepkg --printsrcinfo > .SRCINFO` when doing so).
