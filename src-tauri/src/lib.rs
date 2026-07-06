@@ -11,6 +11,7 @@ mod core;
 mod fanctrl;
 mod hwmon;
 mod models;
+mod power;
 mod state;
 mod systemd;
 mod tray;
@@ -23,6 +24,7 @@ use crate::backup::BackupStore;
 use crate::core::AppCore;
 use crate::fanctrl::CliFanctrlClient;
 use crate::hwmon::SysfsHwmonReader;
+use crate::power::SysfsPowerReader;
 use crate::state::PollInterval;
 use crate::systemd::SystemctlClient;
 
@@ -32,6 +34,7 @@ pub fn run() {
         Arc::new(CliFanctrlClient::new("fw-fanctrl")),
         Arc::new(SystemctlClient),
         Arc::new(SysfsHwmonReader::default()),
+        Arc::new(SysfsPowerReader::default()),
         BackupStore::default_location(),
     ));
     let interval = Arc::new(PollInterval::new());
@@ -87,6 +90,7 @@ pub fn run() {
             commands::service_status,
             commands::service_action,
             commands::set_poll_interval,
+            commands::set_charging_strategy,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

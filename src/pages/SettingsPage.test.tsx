@@ -94,4 +94,28 @@ describe("SettingsPage", () => {
     expect(onUpdate).toHaveBeenLastCalledWith({ pollIntervalMs: 3000 });
     expect(interval).toHaveValue(3000);
   });
+
+  it("selects and clears the charging strategy", async () => {
+    const onUpdate = vi.fn();
+    render(
+      <SettingsPage
+        settings={DEFAULT_SETTINGS}
+        onUpdate={onUpdate}
+        strategies={["quiet", "performance"]}
+      />,
+    );
+
+    const picker = screen.getByLabelText("Strategy while charging");
+    await userEvent.selectOptions(picker, "performance");
+    expect(onUpdate).toHaveBeenCalledWith({ chargingStrategy: "performance" });
+
+    await userEvent.selectOptions(picker, "");
+    expect(onUpdate).toHaveBeenCalledWith({ chargingStrategy: "" });
+  });
+
+  it("offers only the off option when no strategies are known", () => {
+    render(<SettingsPage settings={DEFAULT_SETTINGS} onUpdate={vi.fn()} />);
+    const picker = screen.getByLabelText("Strategy while charging");
+    expect(picker.querySelectorAll("option")).toHaveLength(1);
+  });
 });

@@ -6,6 +6,8 @@ import type { AppSettings, ThemePreference } from "../lib/settings";
 interface SettingsPageProps {
   settings: AppSettings;
   onUpdate: (partial: Partial<AppSettings>) => void;
+  /** Strategy names from the live config, for the charging strategy picker. */
+  strategies?: string[];
 }
 
 const THEMES: { value: ThemePreference; label: string }[] = [
@@ -14,8 +16,8 @@ const THEMES: { value: ThemePreference; label: string }[] = [
   { value: "dark", label: "Dark" },
 ];
 
-/** App preferences: theme, autostart, start minimized, and poll interval. */
-export function SettingsPage({ settings, onUpdate }: SettingsPageProps) {
+/** App preferences: theme, autostart, charging strategy, and poll interval. */
+export function SettingsPage({ settings, onUpdate, strategies = [] }: SettingsPageProps) {
   const [autostart, setAutostart] = useState<boolean | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -82,6 +84,34 @@ export function SettingsPage({ settings, onUpdate }: SettingsPageProps) {
             />
             <span>Start minimized to tray</span>
           </label>
+        </div>
+      </Card>
+
+      <Card title="Power">
+        <div className="flex flex-col gap-2 text-sm">
+          <label className="flex items-center gap-3">
+            <span className="w-40">Strategy while charging</span>
+            <select
+              aria-label="Strategy while charging"
+              className="min-w-40"
+              value={settings.chargingStrategy}
+              onChange={(e) => {
+                onUpdate({ chargingStrategy: e.target.value });
+              }}
+            >
+              <option value="">Off (use default)</option>
+              {strategies.map((name) => (
+                <option key={name} value={name}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <p className="text-xs text-zinc-500 dark:text-zinc-400">
+            Charging generates extra heat. Pick a more aggressive strategy to apply automatically
+            while the battery is charging; the default strategy returns when charging finishes.
+            fw-fanctrl still handles the on-battery strategy itself.
+          </p>
         </div>
       </Card>
 

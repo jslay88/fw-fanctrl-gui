@@ -48,6 +48,7 @@ export function sampleTelemetry(overrides: Partial<TelemetrySnapshot> = {}): Tel
     error: null,
     probe: "ready",
     fanRpms: [2400, 2500],
+    power: "ac-idle",
     ...overrides,
   };
 }

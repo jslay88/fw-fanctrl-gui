@@ -8,12 +8,15 @@ export interface AppSettings {
   theme: ThemePreference;
   startMinimized: boolean;
   pollIntervalMs: number;
+  /** Strategy applied while the battery is charging ("" = disabled). */
+  chargingStrategy: string;
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
   theme: "system",
   startMinimized: false,
   pollIntervalMs: 2000,
+  chargingStrategy: "",
 };
 
 const STORE_FILE = "settings.json";

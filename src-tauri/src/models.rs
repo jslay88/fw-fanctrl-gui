@@ -99,6 +99,7 @@ pub struct TelemetrySnapshot {
     pub error: Option<String>,
     pub probe: ProbeStatus,
     pub fan_rpms: Vec<u32>,
+    pub power: crate::power::PowerState,
 }
 
 #[cfg(test)]

@@ -17,6 +17,7 @@ export function useSettings() {
       setSettings(persisted);
       setLoaded(true);
       void api.setPollInterval(persisted.pollIntervalMs).catch(() => undefined);
+      void api.setChargingStrategy(persisted.chargingStrategy || null).catch(() => undefined);
     });
     return () => {
       cancelled = true;
@@ -29,6 +30,9 @@ export function useSettings() {
       void saveSettings(next);
       if (partial.pollIntervalMs !== undefined) {
         void api.setPollInterval(next.pollIntervalMs).catch(() => undefined);
+      }
+      if (partial.chargingStrategy !== undefined) {
+        void api.setChargingStrategy(next.chargingStrategy || null).catch(() => undefined);
       }
       return next;
     });

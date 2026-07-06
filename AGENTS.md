@@ -17,6 +17,9 @@ and a tray profile switcher for Framework laptops on Linux.
   Never add sudo/pkexec calls.
 - The Rust backend shells out to `fw-fanctrl --output-format JSON <cmd>` and parses JSON.
 - Fan RPM is read from sysfs (`/sys/class/hwmon/*/`, the `cros_ec` hwmon).
+- Battery state is read from `/sys/class/power_supply/BAT*/status`. fw-fanctrl only
+  distinguishes discharging; the app itself switches strategies on charge start/end
+  (`AppCore::power_tick`, driven by the telemetry poller).
 
 ## Layout
 

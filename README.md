@@ -23,6 +23,9 @@ A graphical fan curve editor, live telemetry dashboard, and tray profile switche
 - **Tray icon** — switch profiles, pause/resume fan control, or open the window from a
   StatusNotifierItem tray menu. Closing the window hides it to the tray; the app keeps
   running.
+- **Charging strategy** — optionally apply a more aggressive strategy while the battery
+  is charging (charging adds heat that fw-fanctrl's on-battery handling doesn't cover);
+  the default returns automatically when charging finishes.
 - **Service control** — start/stop/restart/enable/disable the `fw-fanctrl` systemd unit
   with native polkit authentication prompts.
 - **Follows the system theme** — light/dark mode tracks your desktop, with a manual

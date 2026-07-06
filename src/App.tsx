@@ -72,7 +72,13 @@ function App() {
         {tab === "dashboard" && <DashboardPage telemetry={telemetry} />}
         {tab === "curves" && <CurveEditorPage telemetry={telemetry} />}
         {tab === "service" && <ServicePage probe={probe} />}
-        {tab === "settings" && <SettingsPage settings={settings} onUpdate={update} />}
+        {tab === "settings" && (
+          <SettingsPage
+            settings={settings}
+            onUpdate={update}
+            strategies={Object.keys(telemetry?.state?.configuration.data.strategies ?? {})}
+          />
+        )}
       </main>
     </div>
   );

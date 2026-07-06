@@ -57,12 +57,16 @@ export interface BackupEntry {
   createdAt: number;
 }
 
+/** Simplified battery power state. */
+export type PowerState = "charging" | "discharging" | "ac-idle" | "unknown";
+
 /** Snapshot pushed by the backend telemetry poller. */
 export interface TelemetrySnapshot {
   state: FanctrlState | null;
   error: string | null;
   probe: ProbeStatus;
   fanRpms: number[];
+  power: PowerState;
 }
 
 /** A privileged operation on the fw-fanctrl systemd unit. */

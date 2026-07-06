@@ -83,3 +83,11 @@ pub fn service_action(core: State<'_, Arc<AppCore>>, action: UnitAction) -> Resu
 pub fn set_poll_interval(interval: State<'_, Arc<PollInterval>>, ms: u64) {
     interval.set(ms);
 }
+
+#[tauri::command]
+pub fn set_charging_strategy(
+    core: State<'_, Arc<AppCore>>,
+    name: Option<String>,
+) -> Result<(), CoreError> {
+    core.set_charging_strategy(name.as_deref())
+}

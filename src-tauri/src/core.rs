@@ -3,7 +3,7 @@
 //! Holds the trait objects so every operation is testable with mocks; the
 //! `commands` module only delegates here.
 
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
 use crate::backup::BackupStore;
 use crate::config::validate_config;
@@ -12,6 +12,7 @@ use crate::hwmon::HwmonReader;
 use crate::models::{
     BackupEntry, FanctrlConfig, FanctrlState, ProbeStatus, ServiceStatus, TelemetrySnapshot,
 };
+use crate::power::{PowerReader, PowerState};
 use crate::systemd::{SystemdClient, UnitAction};
 
 /// A user-facing error message. All variants flatten to strings across IPC.
@@ -33,12 +34,28 @@ impl serde::Serialize for CoreError {
     }
 }
 
-/// Application core wiring the fanctrl, systemd, and hwmon boundaries together.
+/// Tracking for the app-level "strategy while charging" feature.
+///
+/// fw-fanctrl only distinguishes discharging from everything else, so the app
+/// switches strategies itself on charge transitions.
+#[derive(Debug, Default)]
+struct ChargingOverride {
+    /// Strategy to apply while the battery is charging (`None` = disabled).
+    strategy: Option<String>,
+    /// Whether the current fanctrl strategy was set by us on a charge transition.
+    applied: bool,
+    /// Last observed power state, to detect transitions.
+    last_state: Option<PowerState>,
+}
+
+/// Application core wiring the fanctrl, systemd, hwmon, and power boundaries.
 pub struct AppCore {
     fanctrl: Arc<dyn FanctrlClient>,
     systemd: Arc<dyn SystemdClient>,
     hwmon: Arc<dyn HwmonReader>,
+    power: Arc<dyn PowerReader>,
     backups: BackupStore,
+    charging: Mutex<ChargingOverride>,
 }
 
 impl AppCore {
@@ -46,13 +63,16 @@ impl AppCore {
         fanctrl: Arc<dyn FanctrlClient>,
         systemd: Arc<dyn SystemdClient>,
         hwmon: Arc<dyn HwmonReader>,
+        power: Arc<dyn PowerReader>,
         backups: BackupStore,
     ) -> Self {
         Self {
             fanctrl,
             systemd,
             hwmon,
+            power,
             backups,
+            charging: Mutex::new(ChargingOverride::default()),
         }
     }
 
@@ -64,12 +84,18 @@ impl AppCore {
         self.fanctrl.probe()
     }
 
+    /// Sets the strategy at the user's request, releasing any charging override
+    /// so a later charge-end transition won't stomp the manual choice.
     pub fn set_strategy(&self, name: &str) -> Result<(), CoreError> {
-        Ok(self.fanctrl.set_strategy(name)?)
+        self.fanctrl.set_strategy(name)?;
+        self.charging.lock().unwrap().applied = false;
+        Ok(())
     }
 
     pub fn reset_strategy(&self) -> Result<(), CoreError> {
-        Ok(self.fanctrl.reset_strategy()?)
+        self.fanctrl.reset_strategy()?;
+        self.charging.lock().unwrap().applied = false;
+        Ok(())
     }
 
     pub fn pause(&self) -> Result<(), CoreError> {
@@ -114,20 +140,71 @@ impl AppCore {
         Ok(self.systemd.action(action)?)
     }
 
+    /// Configures the strategy to use while the battery is charging
+    /// (`None` disables the feature), applying or releasing it immediately
+    /// when the battery is already charging.
+    pub fn set_charging_strategy(&self, strategy: Option<&str>) -> Result<(), CoreError> {
+        let currently_charging = self.power.power_state() == PowerState::Charging;
+        let mut charging = self.charging.lock().unwrap();
+        let was_applied = charging.applied;
+        charging.strategy = strategy.filter(|s| !s.is_empty()).map(str::to_owned);
+
+        if currently_charging {
+            if let Some(name) = &charging.strategy {
+                self.fanctrl.set_strategy(name)?;
+                charging.applied = true;
+            } else if was_applied {
+                self.fanctrl.reset_strategy()?;
+                charging.applied = false;
+            }
+        }
+        Ok(())
+    }
+
+    /// Reacts to battery state transitions; called from the telemetry poller.
+    ///
+    /// Applies the charging strategy when charging starts and returns to the
+    /// default when charging ends (unless the user picked a strategy manually
+    /// in the meantime). Discharging is left to fw-fanctrl itself.
+    pub fn power_tick(&self) {
+        let state = self.power.power_state();
+        let mut charging = self.charging.lock().unwrap();
+        let previous = charging.last_state.replace(state);
+        if previous == Some(state) || charging.strategy.is_none() {
+            return;
+        }
+
+        if state == PowerState::Charging {
+            if let Some(name) = charging.strategy.clone() {
+                if self.fanctrl.set_strategy(&name).is_ok() {
+                    charging.applied = true;
+                }
+            }
+        } else if previous == Some(PowerState::Charging)
+            && charging.applied
+            && self.fanctrl.reset_strategy().is_ok()
+        {
+            charging.applied = false;
+        }
+    }
+
     /// Builds the periodic snapshot pushed to the frontend and tray.
     pub fn telemetry(&self) -> TelemetrySnapshot {
+        let power = self.power.power_state();
         match self.fanctrl.state() {
             Ok(state) => TelemetrySnapshot {
                 state: Some(state),
                 error: None,
                 probe: ProbeStatus::Ready,
                 fan_rpms: self.hwmon.fan_rpms(),
+                power,
             },
             Err(e) => TelemetrySnapshot {
                 state: None,
                 error: Some(e.to_string()),
                 probe: e.probe_status(),
                 fan_rpms: self.hwmon.fan_rpms(),
+                power,
             },
         }
     }
@@ -139,6 +216,7 @@ mod tests {
     use crate::fanctrl::{FanctrlError, MockFanctrlClient};
     use crate::hwmon::MockHwmonReader;
     use crate::models::{ConfigurationInfo, CurvePoint, Strategy};
+    use crate::power::MockPowerReader;
     use crate::systemd::MockSystemdClient;
     use mockall::predicate::eq;
 
@@ -186,17 +264,33 @@ mod tests {
         fanctrl: MockFanctrlClient,
         systemd: MockSystemdClient,
         hwmon: MockHwmonReader,
+        power: MockPowerReader,
         backups_dir: tempfile::TempDir,
     }
 
     impl CoreBuilder {
         fn new() -> Self {
+            let mut power = MockPowerReader::new();
+            power.expect_power_state().returning(|| PowerState::Unknown);
             Self {
                 fanctrl: MockFanctrlClient::new(),
                 systemd: MockSystemdClient::new(),
                 hwmon: MockHwmonReader::new(),
+                power,
                 backups_dir: tempfile::tempdir().unwrap(),
             }
+        }
+
+        /// Replaces the default power mock with one that plays back `states`
+        /// in order (repeating the final state).
+        fn power_sequence(&mut self, states: Vec<PowerState>) {
+            let mut power = MockPowerReader::new();
+            let index = std::sync::atomic::AtomicUsize::new(0);
+            power.expect_power_state().returning(move || {
+                let i = index.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+                states[i.min(states.len() - 1)]
+            });
+            self.power = power;
         }
 
         fn build(self) -> (AppCore, BackupStore, tempfile::TempDir) {
@@ -205,6 +299,7 @@ mod tests {
                 Arc::new(self.fanctrl),
                 Arc::new(self.systemd),
                 Arc::new(self.hwmon),
+                Arc::new(self.power),
                 BackupStore::new(self.backups_dir.path()),
             );
             (core, store_for_asserts, self.backups_dir)
@@ -316,6 +411,108 @@ mod tests {
         assert_eq!(snapshot.probe, ProbeStatus::NotInstalled);
         assert!(snapshot.state.is_none());
         assert!(snapshot.error.is_some());
+    }
+
+    #[test]
+    fn power_tick_applies_charging_strategy_on_transition() {
+        let mut builder = CoreBuilder::new();
+        builder.power_sequence(vec![
+            PowerState::AcIdle,   // set_charging_strategy probe (not charging)
+            PowerState::AcIdle,   // tick 1: baseline
+            PowerState::Charging, // tick 2: plug in -> apply
+            PowerState::Charging, // tick 3: no transition -> no call
+            PowerState::AcIdle,   // tick 4: charge complete -> reset
+        ]);
+        builder
+            .fanctrl
+            .expect_set_strategy()
+            .with(eq("performance"))
+            .times(1)
+            .returning(|_| Ok(()));
+        builder
+            .fanctrl
+            .expect_reset_strategy()
+            .times(1)
+            .returning(|| Ok(()));
+
+        let (core, _backups, _dir) = builder.build();
+        core.set_charging_strategy(Some("performance")).unwrap();
+        for _ in 0..4 {
+            core.power_tick();
+        }
+    }
+
+    #[test]
+    fn power_tick_does_nothing_when_feature_disabled() {
+        let mut builder = CoreBuilder::new();
+        builder.power_sequence(vec![PowerState::Discharging, PowerState::Charging]);
+        builder.fanctrl.expect_set_strategy().never();
+        builder.fanctrl.expect_reset_strategy().never();
+
+        let (core, _backups, _dir) = builder.build();
+        core.power_tick();
+        core.power_tick();
+    }
+
+    #[test]
+    fn manual_strategy_choice_survives_charge_end() {
+        let mut builder = CoreBuilder::new();
+        builder.power_sequence(vec![
+            PowerState::AcIdle,   // set_charging_strategy probe
+            PowerState::Charging, // tick 1: apply override
+            PowerState::Charging, // manual set_strategy clears override
+            PowerState::AcIdle,   // tick 2: must NOT reset
+        ]);
+        builder
+            .fanctrl
+            .expect_set_strategy()
+            .times(2)
+            .returning(|_| Ok(()));
+        builder.fanctrl.expect_reset_strategy().never();
+
+        let (core, _backups, _dir) = builder.build();
+        core.set_charging_strategy(Some("performance")).unwrap();
+        core.power_tick();
+        core.set_strategy("medium").unwrap();
+        core.power_tick();
+    }
+
+    #[test]
+    fn set_charging_strategy_applies_immediately_while_charging() {
+        let mut builder = CoreBuilder::new();
+        builder.power_sequence(vec![
+            PowerState::Charging, // enable while charging -> apply now
+            PowerState::Charging, // disable while charging -> reset now
+        ]);
+        builder
+            .fanctrl
+            .expect_set_strategy()
+            .with(eq("performance"))
+            .times(1)
+            .returning(|_| Ok(()));
+        builder
+            .fanctrl
+            .expect_reset_strategy()
+            .times(1)
+            .returning(|| Ok(()));
+
+        let (core, _backups, _dir) = builder.build();
+        core.set_charging_strategy(Some("performance")).unwrap();
+        core.set_charging_strategy(None).unwrap();
+    }
+
+    #[test]
+    fn telemetry_includes_power_state() {
+        let mut builder = CoreBuilder::new();
+        builder.power_sequence(vec![PowerState::Charging]);
+        builder
+            .fanctrl
+            .expect_state()
+            .returning(|| Ok(sample_state()));
+        builder.hwmon.expect_fan_rpms().returning(Vec::new);
+
+        let (core, _backups, _dir) = builder.build();
+        assert_eq!(core.telemetry().power, PowerState::Charging);
     }
 
     #[test]

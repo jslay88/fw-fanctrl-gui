@@ -37,6 +37,7 @@ export const api = {
   serviceStatus: () => invoke<ServiceStatus>("service_status"),
   serviceAction: (action: UnitAction) => call("service_action", { action }),
   setPollInterval: (ms: number) => call("set_poll_interval", { ms }),
+  setChargingStrategy: (name: string | null) => call("set_charging_strategy", { name }),
 };
 
 /** Subscribes to telemetry snapshots pushed by the backend poller. */

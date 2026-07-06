@@ -7,6 +7,12 @@ interface DashboardPageProps {
   telemetry: TelemetrySnapshot | null;
 }
 
+const POWER_LABELS: Record<string, string> = {
+  charging: "Charging",
+  discharging: "On battery",
+  "ac-idle": "On AC",
+};
+
 /** Live status: strategy, temperatures, fan speed/RPM, and quick controls. */
 export function DashboardPage({ telemetry }: DashboardPageProps) {
   const [error, setError] = useState<string | null>(null);
@@ -105,7 +111,7 @@ export function DashboardPage({ telemetry }: DashboardPageProps) {
             )}
           </div>
 
-          <div>
+          <div className="flex flex-wrap items-center gap-2">
             <Button
               disabled={busy}
               onClick={() => {
@@ -114,6 +120,9 @@ export function DashboardPage({ telemetry }: DashboardPageProps) {
             >
               {state.active ? "Pause fan control" : "Resume fan control"}
             </Button>
+            {telemetry !== null && telemetry.power !== "unknown" && (
+              <span className="text-xs text-zinc-500">{POWER_LABELS[telemetry.power]}</span>
+            )}
           </div>
         </div>
       </Card>

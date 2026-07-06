@@ -43,6 +43,7 @@ impl Default for PollInterval {
 /// Spawns the poll loop on a dedicated thread for the app's lifetime.
 pub fn spawn_poller(app: AppHandle, core: Arc<AppCore>, interval: Arc<PollInterval>) {
     std::thread::spawn(move || loop {
+        core.power_tick();
         let snapshot = core.telemetry();
         let _ = app.emit(TELEMETRY_EVENT, &snapshot);
         crate::tray::sync(&app, &snapshot);
