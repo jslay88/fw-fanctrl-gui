@@ -1,0 +1,23 @@
+# Maintainer: Justin Slay <justin.slay@gmail.com>
+pkgname=fw-fanctrl-gui-bin
+pkgver=@VERSION@
+pkgrel=1
+pkgdesc="Graphical fan curve editor and tray controller for fw-fanctrl on Framework laptops"
+arch=('x86_64')
+url="https://github.com/jslay88/fw-fanctrl-gui"
+license=('MIT')
+depends=('webkit2gtk-4.1' 'gtk3' 'libappindicator-gtk3' 'openssl' 'hicolor-icon-theme')
+optdepends=('fw-fanctrl: the fan control service this GUI manages')
+provides=('fw-fanctrl-gui')
+conflicts=('fw-fanctrl-gui')
+options=('!strip')
+source=(
+  "${pkgname}-${pkgver}.deb::${url}/releases/download/v${pkgver}/fw-fanctrl-gui_${pkgver}_amd64.deb"
+  "LICENSE-${pkgver}::https://raw.githubusercontent.com/jslay88/fw-fanctrl-gui/v${pkgver}/LICENSE"
+)
+sha256sums=('@SHA256@' '@LICENSE_SHA256@')
+
+package() {
+  tar -xf data.tar.gz -C "$pkgdir"
+  install -Dm644 "LICENSE-${pkgver}" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

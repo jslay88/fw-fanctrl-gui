@@ -56,9 +56,15 @@ locally on Arch the equivalents are `webkit2gtk-4.1 libappindicator-gtk3`.
 
 ## Release
 
-TODO: documented once release.yml lands. Semantic tag (`vX.Y.Z`) triggers build, GitHub
-Release, and AUR publish. Keep `package.json`, `src-tauri/Cargo.toml`, and
-`src-tauri/tauri.conf.json` versions in sync (`npm run bump <version>`).
+Pushing a semantic tag (`vX.Y.Z`) triggers `.github/workflows/release.yml`: it re-runs
+the quality workflow, verifies the tag matches all three version files, builds
+deb/rpm/AppImage bundles with `tauri-apps/tauri-action`, publishes a GitHub Release,
+and pushes an updated PKGBUILD to the AUR (`fw-fanctrl-gui-bin`).
+
+Use `npm run bump -- <version>` to sync `package.json`, `src-tauri/Cargo.toml`,
+`src-tauri/tauri.conf.json`, and both lockfiles; then commit, tag with `git tag -s`,
+and push the tag. AUR publishing requires the `AUR_USERNAME`, `AUR_EMAIL`, and
+`AUR_SSH_PRIVATE_KEY` repository secrets.
 
 ## Gotchas
 

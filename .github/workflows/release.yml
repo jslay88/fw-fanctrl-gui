@@ -1,0 +1,103 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  quality:
+    uses: ./.github/workflows/quality.yml
+
+  version-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Verify tag matches project versions
+        run: |
+          TAG_VERSION="${GITHUB_REF_NAME#v}"
+          PKG_VERSION="$(jq -r .version package.json)"
+          CONF_VERSION="$(jq -r .version src-tauri/tauri.conf.json)"
+          CARGO_VERSION="$(grep -m1 '^version' src-tauri/Cargo.toml | cut -d'"' -f2)"
+          echo "tag=$TAG_VERSION package.json=$PKG_VERSION tauri.conf.json=$CONF_VERSION Cargo.toml=$CARGO_VERSION"
+          test "$TAG_VERSION" = "$PKG_VERSION"
+          test "$TAG_VERSION" = "$CONF_VERSION"
+          test "$TAG_VERSION" = "$CARGO_VERSION"
+
+  build-release:
+    needs: [quality, version-check]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev \
+            libayatana-appindicator3-dev \
+            librsvg2-dev \
+            libgtk-3-dev \
+            libxdo-dev \
+            patchelf \
+            build-essential
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .tool-versions
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Build and publish GitHub release
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # linuxdeploy's bundled strip chokes on .relr.dyn sections (modern glibc)
+          NO_STRIP: "true"
+        with:
+          tagName: ${{ github.ref_name }}
+          releaseName: fw-fanctrl-gui ${{ github.ref_name }}
+          releaseBody: See CHANGELOG in the commit history for details.
+          releaseDraft: false
+          prerelease: false
+
+  publish-aur:
+    needs: build-release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Generate PKGBUILD from released .deb
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          DEB_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/v${VERSION}/fw-fanctrl-gui_${VERSION}_amd64.deb"
+          curl -fsSL -o /tmp/pkg.deb "$DEB_URL"
+          SHA256="$(sha256sum /tmp/pkg.deb | cut -d' ' -f1)"
+          LICENSE_SHA256="$(sha256sum LICENSE | cut -d' ' -f1)"
+          sed -e "s/@VERSION@/${VERSION}/" \
+              -e "s/@SHA256@/${SHA256}/" \
+              -e "s/@LICENSE_SHA256@/${LICENSE_SHA256}/" \
+            packaging/aur/PKGBUILD.template > packaging/aur/PKGBUILD
+
+      - name: Publish to AUR
+        uses: KSXGitHub/github-actions-deploy-aur@v4
+        with:
+          pkgname: fw-fanctrl-gui-bin
+          pkgbuild: packaging/aur/PKGBUILD
+          commit_username: ${{ secrets.AUR_USERNAME }}
+          commit_email: ${{ secrets.AUR_EMAIL }}
+          ssh_private_key: ${{ secrets.AUR_SSH_PRIVATE_KEY }}
+          commit_message: Update to ${{ github.ref_name }}
+          updpkgsums: false
