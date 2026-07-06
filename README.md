@@ -18,6 +18,9 @@ A graphical fan curve editor, live telemetry dashboard, and tray profile switche
   temperature and interpolated fan speed on the curve you are editing.
 - **Strategy management** — create, duplicate, rename, and delete strategies; set the
   default strategy and the strategy used on battery (discharging).
+- **Import/export** — share a single strategy as a small JSON file, or export the whole
+  configuration (drop-in compatible with `/etc/fw-fanctrl/config.json`). Imports are
+  validated and added to the draft with collision-free names.
 - **Live dashboard** — current temperature, effective (smoothed) temperature, target fan
   speed percentage, and real fan RPM read from sysfs.
 - **Tray icon** — switch profiles, pause/resume fan control, or open the window from a

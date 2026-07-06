@@ -91,3 +91,54 @@ pub fn set_charging_strategy(
 ) -> Result<(), CoreError> {
     core.set_charging_strategy(name.as_deref())
 }
+
+/// Prompts for a save location and writes `contents`; `false` when canceled.
+///
+/// Async so the blocking native dialog runs off the main thread.
+#[tauri::command]
+pub async fn save_json_file(
+    app: tauri::AppHandle,
+    suggested_name: String,
+    contents: String,
+) -> Result<bool, String> {
+    use tauri_plugin_dialog::DialogExt;
+
+    tauri::async_runtime::spawn_blocking(move || {
+        let Some(path) = app
+            .dialog()
+            .file()
+            .add_filter("JSON", &["json"])
+            .set_file_name(&suggested_name)
+            .blocking_save_file()
+        else {
+            return Ok(false);
+        };
+        let path = path.into_path().map_err(|e| e.to_string())?;
+        std::fs::write(path, contents).map_err(|e| e.to_string())?;
+        Ok(true)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// Prompts for a JSON file and returns its contents; `None` when canceled.
+#[tauri::command]
+pub async fn open_json_file(app: tauri::AppHandle) -> Result<Option<String>, String> {
+    use tauri_plugin_dialog::DialogExt;
+
+    tauri::async_runtime::spawn_blocking(move || {
+        let Some(path) = app
+            .dialog()
+            .file()
+            .add_filter("JSON", &["json"])
+            .blocking_pick_file()
+        else {
+            return Ok(None);
+        };
+        let path = path.into_path().map_err(|e| e.to_string())?;
+        let contents = std::fs::read_to_string(path).map_err(|e| e.to_string())?;
+        Ok(Some(contents))
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}

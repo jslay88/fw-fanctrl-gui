@@ -5,6 +5,7 @@ import { Banner, Button, Card } from "../components/ui";
 import { updateStrategy } from "../lib/config";
 import { curveWarnings } from "../lib/curve";
 import { api } from "../lib/ipc";
+import { exportConfig, exportStrategy, importStrategy, parseImport } from "../lib/porting";
 import type { FanctrlConfig, TelemetrySnapshot } from "../lib/types";
 
 interface CurveEditorPageProps {
@@ -72,6 +73,34 @@ export function CurveEditorPage({
     setDraft(config);
     if (nextSelected !== undefined) setSelected(nextSelected);
     setError(null);
+  };
+
+  const reportError = (e: unknown) => {
+    setError(e instanceof Error ? e.message : typeof e === "string" ? e : String(e));
+  };
+
+  const handleImport = () => {
+    api
+      .openJsonFile()
+      .then((text) => {
+        if (text === null) return;
+        const payload = parseImport(text);
+        if (payload.kind === "strategy") {
+          const result = importStrategy(draft, payload.name, payload.strategy);
+          updateDraft(result.config, result.name);
+        } else {
+          updateDraft(payload.config, payload.config.defaultStrategy);
+        }
+      })
+      .catch(reportError);
+  };
+
+  const handleExportSelected = () => {
+    api.saveJsonFile(`${selected}.json`, exportStrategy(selected, strategy)).catch(reportError);
+  };
+
+  const handleExportAll = () => {
+    api.saveJsonFile("fw-fanctrl-config.json", exportConfig(draft)).catch(reportError);
   };
 
   const handleApply = () => {
@@ -142,6 +171,9 @@ export function CurveEditorPage({
           onError={setError}
           chargingStrategy={chargingStrategy}
           onSetCharging={onSetCharging}
+          onImport={handleImport}
+          onExportSelected={handleExportSelected}
+          onExportAll={handleExportAll}
         />
 
         <div className="flex min-w-0 grow flex-col gap-3">

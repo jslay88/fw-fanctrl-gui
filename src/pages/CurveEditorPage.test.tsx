@@ -126,6 +126,64 @@ describe("CurveEditorPage", () => {
     expect(screen.getByText(/may overheat/i)).toBeInTheDocument();
   });
 
+  it("imports a strategy file into the draft", async () => {
+    mockIPC((cmd) => {
+      if (cmd === "open_json_file") {
+        return JSON.stringify({
+          format: "fw-fanctrl-gui/strategy",
+          name: "imported",
+          strategy: { speedCurve: [{ temp: 0, speed: 10 }] },
+        });
+      }
+      return undefined;
+    });
+
+    render(
+      <CurveEditorPage telemetry={sampleTelemetry()} chargingStrategy="" onSetCharging={vi.fn()} />,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Import..." }));
+
+    expect(await screen.findByRole("button", { name: /imported/ })).toBeInTheDocument();
+    expect(screen.getByText(/unsaved changes/i)).toBeInTheDocument();
+  });
+
+  it("surfaces import errors without changing the draft", async () => {
+    mockIPC((cmd) => (cmd === "open_json_file" ? "not json" : undefined));
+
+    render(
+      <CurveEditorPage telemetry={sampleTelemetry()} chargingStrategy="" onSetCharging={vi.fn()} />,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Import..." }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(/not valid JSON/);
+    expect(screen.queryByText(/unsaved changes/i)).not.toBeInTheDocument();
+  });
+
+  it("exports the selected strategy through the save dialog", async () => {
+    const saved: { suggestedName: string; contents: string }[] = [];
+    mockIPC((cmd, args) => {
+      if (cmd === "save_json_file") {
+        saved.push(args as { suggestedName: string; contents: string });
+        return true;
+      }
+      return undefined;
+    });
+
+    render(
+      <CurveEditorPage telemetry={sampleTelemetry()} chargingStrategy="" onSetCharging={vi.fn()} />,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Export selected" }));
+    await userEvent.click(screen.getByRole("button", { name: "Export all" }));
+
+    await waitFor(() => {
+      expect(saved).toHaveLength(2);
+    });
+    expect(saved[0].suggestedName).toBe("quiet.json");
+    expect(JSON.parse(saved[0].contents)).toMatchObject({ name: "quiet" });
+    expect(saved[1].suggestedName).toBe("fw-fanctrl-config.json");
+    expect(JSON.parse(saved[1].contents)).toMatchObject({ defaultStrategy: "quiet" });
+  });
+
   it("shows sidebar errors when a strategy operation is invalid", async () => {
     render(
       <CurveEditorPage telemetry={sampleTelemetry()} chargingStrategy="" onSetCharging={vi.fn()} />,

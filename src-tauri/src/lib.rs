@@ -48,6 +48,7 @@ pub fn run() {
         }))
         .plugin(tauri_plugin_autostart::Builder::new().build())
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_dialog::init())
         .manage(core)
         .manage(interval)
         .setup(move |app| {
@@ -91,6 +92,8 @@ pub fn run() {
             commands::service_action,
             commands::set_poll_interval,
             commands::set_charging_strategy,
+            commands::save_json_file,
+            commands::open_json_file,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

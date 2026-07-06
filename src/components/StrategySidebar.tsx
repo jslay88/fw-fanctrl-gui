@@ -20,6 +20,9 @@ interface StrategySidebarProps {
   /** App-level charging strategy; changes apply immediately. */
   chargingStrategy: string;
   onSetCharging: (name: string) => void;
+  onImport: () => void;
+  onExportSelected: () => void;
+  onExportAll: () => void;
 }
 
 /** Strategy list with create/duplicate/rename/delete and role assignment. */
@@ -31,6 +34,9 @@ export function StrategySidebar({
   onError,
   chargingStrategy,
   onSetCharging,
+  onImport,
+  onExportSelected,
+  onExportAll,
 }: StrategySidebarProps) {
   const [renaming, setRenaming] = useState<string | null>(null);
   const [renameValue, setRenameValue] = useState("");
@@ -189,6 +195,15 @@ export function StrategySidebar({
         </Button>
         <p className="text-xs text-zinc-500 dark:text-zinc-400">
           Charging assignment applies immediately; default and battery apply with the configuration.
+        </p>
+      </div>
+
+      <div className="flex flex-col gap-1.5">
+        <Button onClick={onImport}>Import...</Button>
+        <Button onClick={onExportSelected}>Export selected</Button>
+        <Button onClick={onExportAll}>Export all</Button>
+        <p className="text-xs text-zinc-500 dark:text-zinc-400">
+          Imports are added to the draft; apply the configuration to save them.
         </p>
       </div>
     </div>

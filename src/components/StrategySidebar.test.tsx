@@ -10,6 +10,9 @@ function setup(config = sampleConfig(), selected = "medium", chargingStrategy = 
   const onSelect = vi.fn();
   const onError = vi.fn();
   const onSetCharging = vi.fn();
+  const onImport = vi.fn();
+  const onExportSelected = vi.fn();
+  const onExportAll = vi.fn();
   render(
     <StrategySidebar
       config={config}
@@ -19,9 +22,12 @@ function setup(config = sampleConfig(), selected = "medium", chargingStrategy = 
       onError={onError}
       chargingStrategy={chargingStrategy}
       onSetCharging={onSetCharging}
+      onImport={onImport}
+      onExportSelected={onExportSelected}
+      onExportAll={onExportAll}
     />,
   );
-  return { onChange, onSelect, onError, onSetCharging };
+  return { onChange, onSelect, onError, onSetCharging, onImport, onExportSelected, onExportAll };
 }
 
 describe("StrategySidebar", () => {
@@ -110,5 +116,15 @@ describe("StrategySidebar", () => {
   it("disables clearing when no charging strategy is set", () => {
     setup();
     expect(screen.getByRole("button", { name: "Clear charging strategy" })).toBeDisabled();
+  });
+
+  it("forwards import and export actions", async () => {
+    const { onImport, onExportSelected, onExportAll } = setup();
+    await userEvent.click(screen.getByRole("button", { name: "Import..." }));
+    await userEvent.click(screen.getByRole("button", { name: "Export selected" }));
+    await userEvent.click(screen.getByRole("button", { name: "Export all" }));
+    expect(onImport).toHaveBeenCalledTimes(1);
+    expect(onExportSelected).toHaveBeenCalledTimes(1);
+    expect(onExportAll).toHaveBeenCalledTimes(1);
   });
 });
