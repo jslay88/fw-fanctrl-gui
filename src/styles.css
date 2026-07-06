@@ -13,6 +13,14 @@
   color-scheme: dark;
 }
 
+/* Desktop-app feel: no text selection or I-beam cursor on the chrome,
+   but keep editable fields selectable. */
 body {
-  @apply bg-zinc-100 text-zinc-900 antialiased dark:bg-zinc-950 dark:text-zinc-100;
+  @apply select-none bg-zinc-100 text-zinc-900 antialiased dark:bg-zinc-950 dark:text-zinc-100;
+  cursor: default;
+}
+
+input,
+textarea {
+  @apply select-text;
 }
