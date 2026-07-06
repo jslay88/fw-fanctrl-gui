@@ -17,15 +17,20 @@ interface StrategySidebarProps {
   onSelect: (name: string) => void;
   onChange: (config: FanctrlConfig, selected?: string) => void;
   onError: (message: string) => void;
+  /** App-level charging strategy; changes apply immediately. */
+  chargingStrategy: string;
+  onSetCharging: (name: string) => void;
 }
 
-/** Strategy list with create/duplicate/rename/delete and default markers. */
+/** Strategy list with create/duplicate/rename/delete and role assignment. */
 export function StrategySidebar({
   config,
   selected,
   onSelect,
   onChange,
   onError,
+  chargingStrategy,
+  onSetCharging,
 }: StrategySidebarProps) {
   const [renaming, setRenaming] = useState<string | null>(null);
   const [renameValue, setRenameValue] = useState("");
@@ -111,6 +116,7 @@ export function StrategySidebar({
                   {config.strategyOnDischarging === name && (
                     <span title="Discharging strategy">B</span>
                   )}
+                  {chargingStrategy === name && <span title="Charging strategy">C</span>}
                 </span>
               </button>
             )}
@@ -165,6 +171,25 @@ export function StrategySidebar({
         >
           Clear battery strategy
         </Button>
+        <Button
+          disabled={chargingStrategy === selected}
+          onClick={() => {
+            onSetCharging(selected);
+          }}
+        >
+          Set for charging
+        </Button>
+        <Button
+          disabled={chargingStrategy === ""}
+          onClick={() => {
+            onSetCharging("");
+          }}
+        >
+          Clear charging strategy
+        </Button>
+        <p className="text-xs text-zinc-500 dark:text-zinc-400">
+          Charging assignment applies immediately; default and battery apply with the configuration.
+        </p>
       </div>
     </div>
   );

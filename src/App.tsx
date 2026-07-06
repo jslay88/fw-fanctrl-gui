@@ -73,13 +73,21 @@ function App() {
         )}
 
         {tab === "dashboard" && <DashboardPage telemetry={telemetry} history={history} />}
-        {tab === "curves" && <CurveEditorPage telemetry={telemetry} />}
+        {tab === "curves" && (
+          <CurveEditorPage
+            telemetry={telemetry}
+            chargingStrategy={settings.chargingStrategy}
+            onSetCharging={(name) => {
+              update({ chargingStrategy: name });
+            }}
+          />
+        )}
         {tab === "service" && <ServicePage probe={probe} />}
         {tab === "settings" && (
           <SettingsPage
             settings={settings}
             onUpdate={update}
-            strategies={Object.keys(telemetry?.state?.configuration.data.strategies ?? {})}
+            config={telemetry?.state?.configuration.data ?? null}
           />
         )}
       </main>

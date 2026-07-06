@@ -9,6 +9,9 @@ import type { FanctrlConfig, TelemetrySnapshot } from "../lib/types";
 
 interface CurveEditorPageProps {
   telemetry: TelemetrySnapshot | null;
+  /** App-level charging strategy assignment; applies immediately. */
+  chargingStrategy: string;
+  onSetCharging: (name: string) => void;
 }
 
 const asJson = (config: FanctrlConfig | null) => JSON.stringify(config);
@@ -17,7 +20,11 @@ const asJson = (config: FanctrlConfig | null) => JSON.stringify(config);
  * Fan curve editor: strategy sidebar, draggable chart, strategy fields, and an
  * explicit apply/revert flow with external-change detection.
  */
-export function CurveEditorPage({ telemetry }: CurveEditorPageProps) {
+export function CurveEditorPage({
+  telemetry,
+  chargingStrategy,
+  onSetCharging,
+}: CurveEditorPageProps) {
   const serviceConfig = telemetry?.state?.configuration.data ?? null;
 
   // `baseline` is the service config the draft was branched from.
@@ -133,6 +140,8 @@ export function CurveEditorPage({ telemetry }: CurveEditorPageProps) {
           onSelect={setSelected}
           onChange={updateDraft}
           onError={setError}
+          chargingStrategy={chargingStrategy}
+          onSetCharging={onSetCharging}
         />
 
         <div className="flex min-w-0 grow flex-col gap-3">

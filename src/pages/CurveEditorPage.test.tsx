@@ -1,19 +1,21 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { mockIPC } from "@tauri-apps/api/mocks";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { CurveEditorPage } from "./CurveEditorPage";
 import { sampleConfig, sampleTelemetry } from "../test/fixtures";
 import type { FanctrlConfig } from "../lib/types";
 
 describe("CurveEditorPage", () => {
   it("shows a waiting state without telemetry", () => {
-    render(<CurveEditorPage telemetry={null} />);
+    render(<CurveEditorPage telemetry={null} chargingStrategy="" onSetCharging={vi.fn()} />);
     expect(screen.getByText(/waiting for the fw-fanctrl service/i)).toBeInTheDocument();
   });
 
   it("renders the default strategy from the service config", () => {
-    render(<CurveEditorPage telemetry={sampleTelemetry()} />);
+    render(
+      <CurveEditorPage telemetry={sampleTelemetry()} chargingStrategy="" onSetCharging={vi.fn()} />,
+    );
     expect(screen.getByRole("img", { name: /fan curve editor/i })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /apply configuration/i })).toBeDisabled();
   });
@@ -28,7 +30,9 @@ describe("CurveEditorPage", () => {
       return undefined;
     });
 
-    render(<CurveEditorPage telemetry={sampleTelemetry()} />);
+    render(
+      <CurveEditorPage telemetry={sampleTelemetry()} chargingStrategy="" onSetCharging={vi.fn()} />,
+    );
     const frequency = screen.getByLabelText(/update frequency/i);
     await userEvent.clear(frequency);
     await userEvent.type(frequency, "7");
@@ -52,7 +56,9 @@ describe("CurveEditorPage", () => {
       return undefined;
     });
 
-    render(<CurveEditorPage telemetry={sampleTelemetry()} />);
+    render(
+      <CurveEditorPage telemetry={sampleTelemetry()} chargingStrategy="" onSetCharging={vi.fn()} />,
+    );
     const frequency = screen.getByLabelText(/update frequency/i);
     await userEvent.clear(frequency);
     await userEvent.type(frequency, "9");
@@ -62,7 +68,9 @@ describe("CurveEditorPage", () => {
   });
 
   it("reverts edits back to the baseline", async () => {
-    render(<CurveEditorPage telemetry={sampleTelemetry()} />);
+    render(
+      <CurveEditorPage telemetry={sampleTelemetry()} chargingStrategy="" onSetCharging={vi.fn()} />,
+    );
     const frequency = screen.getByLabelText(/update frequency/i);
     await userEvent.clear(frequency);
     await userEvent.type(frequency, "9");
@@ -74,7 +82,9 @@ describe("CurveEditorPage", () => {
   });
 
   it("warns about external changes while editing and reloads on request", async () => {
-    const { rerender } = render(<CurveEditorPage telemetry={sampleTelemetry()} />);
+    const { rerender } = render(
+      <CurveEditorPage telemetry={sampleTelemetry()} chargingStrategy="" onSetCharging={vi.fn()} />,
+    );
     const frequency = screen.getByLabelText(/update frequency/i);
     await userEvent.clear(frequency);
     await userEvent.type(frequency, "9");
@@ -84,7 +94,7 @@ describe("CurveEditorPage", () => {
       ...sampleConfig(),
       defaultStrategy: "medium",
     };
-    rerender(<CurveEditorPage telemetry={changed} />);
+    rerender(<CurveEditorPage telemetry={changed} chargingStrategy="" onSetCharging={vi.fn()} />);
 
     expect(screen.getByText(/changed outside this editor/i)).toBeInTheDocument();
 
@@ -94,11 +104,13 @@ describe("CurveEditorPage", () => {
   });
 
   it("follows service config updates when there are no local edits", () => {
-    const { rerender } = render(<CurveEditorPage telemetry={sampleTelemetry()} />);
+    const { rerender } = render(
+      <CurveEditorPage telemetry={sampleTelemetry()} chargingStrategy="" onSetCharging={vi.fn()} />,
+    );
 
     const changed = sampleTelemetry();
     changed.state!.configuration.data.strategies.quiet.fanSpeedUpdateFrequency = 8;
-    rerender(<CurveEditorPage telemetry={changed} />);
+    rerender(<CurveEditorPage telemetry={changed} chargingStrategy="" onSetCharging={vi.fn()} />);
 
     expect(screen.getByLabelText(/update frequency/i)).toHaveValue(8);
     expect(screen.queryByText(/changed outside this editor/i)).not.toBeInTheDocument();
@@ -110,12 +122,14 @@ describe("CurveEditorPage", () => {
       { temp: 0, speed: 0 },
       { temp: 100, speed: 20 },
     ];
-    render(<CurveEditorPage telemetry={telemetry} />);
+    render(<CurveEditorPage telemetry={telemetry} chargingStrategy="" onSetCharging={vi.fn()} />);
     expect(screen.getByText(/may overheat/i)).toBeInTheDocument();
   });
 
   it("shows sidebar errors when a strategy operation is invalid", async () => {
-    render(<CurveEditorPage telemetry={sampleTelemetry()} />);
+    render(
+      <CurveEditorPage telemetry={sampleTelemetry()} chargingStrategy="" onSetCharging={vi.fn()} />,
+    );
     // "quiet" is the default strategy and selected initially.
     await userEvent.click(screen.getByRole("button", { name: "Delete" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(/default strategy/);

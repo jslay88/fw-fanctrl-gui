@@ -76,6 +76,12 @@ export function ServicePage({ probe }: ServicePageProps) {
         </Banner>
       )}
       {error !== null && <Banner tone="error">{error}</Banner>}
+      {status !== null && !active && (
+        <Banner tone="warning">
+          The fw-fanctrl service is not running. Fan monitoring and control will not work until the
+          service is started.
+        </Banner>
+      )}
 
       <Card title="Service status">
         {status === null ? (

@@ -5,10 +5,11 @@ import { StrategySidebar } from "./StrategySidebar";
 import { sampleConfig } from "../test/fixtures";
 import type { FanctrlConfig } from "../lib/types";
 
-function setup(config = sampleConfig(), selected = "medium") {
+function setup(config = sampleConfig(), selected = "medium", chargingStrategy = "") {
   const onChange = vi.fn();
   const onSelect = vi.fn();
   const onError = vi.fn();
+  const onSetCharging = vi.fn();
   render(
     <StrategySidebar
       config={config}
@@ -16,9 +17,11 @@ function setup(config = sampleConfig(), selected = "medium") {
       onSelect={onSelect}
       onChange={onChange}
       onError={onError}
+      chargingStrategy={chargingStrategy}
+      onSetCharging={onSetCharging}
     />,
   );
-  return { onChange, onSelect, onError };
+  return { onChange, onSelect, onError, onSetCharging };
 }
 
 describe("StrategySidebar", () => {
@@ -84,5 +87,28 @@ describe("StrategySidebar", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Set for battery" }));
     expect((onChange.mock.calls[1][0] as FanctrlConfig).strategyOnDischarging).toBe("medium");
+  });
+
+  it("sets and clears the charging strategy", async () => {
+    const { onSetCharging } = setup(sampleConfig(), "medium", "quiet");
+    expect(screen.getByTitle("Charging strategy")).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Set for charging" }));
+    expect(onSetCharging).toHaveBeenCalledWith("medium");
+
+    await userEvent.click(screen.getByRole("button", { name: "Clear charging strategy" }));
+    expect(onSetCharging).toHaveBeenCalledWith("");
+  });
+
+  it("disables charging buttons that would be no-ops", () => {
+    setup(sampleConfig(), "medium", "medium");
+    expect(screen.getByRole("button", { name: "Set for charging" })).toBeDisabled();
+
+    // With no charging strategy there is nothing to clear (fresh render below).
+  });
+
+  it("disables clearing when no charging strategy is set", () => {
+    setup();
+    expect(screen.getByRole("button", { name: "Clear charging strategy" })).toBeDisabled();
   });
 });

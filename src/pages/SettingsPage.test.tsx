@@ -1,9 +1,12 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { mockIPC } from "@tauri-apps/api/mocks";
 import { useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { SettingsPage } from "./SettingsPage";
 import { DEFAULT_SETTINGS, type AppSettings } from "../lib/settings";
+import type { FanctrlConfig } from "../lib/types";
+import { sampleConfig } from "../test/fixtures";
 
 /** Stateful wrapper so controlled inputs behave like in the real app. */
 function StatefulSettings({ onUpdate }: { onUpdate: (partial: Partial<AppSettings>) => void }) {
@@ -98,23 +101,54 @@ describe("SettingsPage", () => {
   it("selects and clears the charging strategy", async () => {
     const onUpdate = vi.fn();
     render(
-      <SettingsPage
-        settings={DEFAULT_SETTINGS}
-        onUpdate={onUpdate}
-        strategies={["quiet", "performance"]}
-      />,
+      <SettingsPage settings={DEFAULT_SETTINGS} onUpdate={onUpdate} config={sampleConfig()} />,
     );
 
     const picker = screen.getByLabelText("Strategy while charging");
-    await userEvent.selectOptions(picker, "performance");
-    expect(onUpdate).toHaveBeenCalledWith({ chargingStrategy: "performance" });
+    await userEvent.selectOptions(picker, "medium");
+    expect(onUpdate).toHaveBeenCalledWith({ chargingStrategy: "medium" });
 
     await userEvent.selectOptions(picker, "");
     expect(onUpdate).toHaveBeenCalledWith({ chargingStrategy: "" });
   });
 
-  it("offers only the off option when no strategies are known", () => {
+  it("applies default and battery strategy changes to the service config", async () => {
+    const applied: unknown[] = [];
+    mockIPC((cmd, args) => {
+      if (cmd === "apply_config") applied.push(args);
+      return undefined;
+    });
+
+    render(<SettingsPage settings={DEFAULT_SETTINGS} onUpdate={vi.fn()} config={sampleConfig()} />);
+
+    await userEvent.selectOptions(screen.getByLabelText("Default strategy"), "medium");
+    await waitFor(() => {
+      expect(applied).toHaveLength(1);
+    });
+    expect((applied[0] as { config: FanctrlConfig }).config.defaultStrategy).toBe("medium");
+
+    await userEvent.selectOptions(screen.getByLabelText("Strategy on battery"), "medium");
+    await waitFor(() => {
+      expect(applied).toHaveLength(2);
+    });
+    expect((applied[1] as { config: FanctrlConfig }).config.strategyOnDischarging).toBe("medium");
+  });
+
+  it("surfaces config apply failures", async () => {
+    mockIPC((cmd) => {
+      if (cmd === "apply_config") return Promise.reject(new Error("socket gone"));
+      return undefined;
+    });
+
+    render(<SettingsPage settings={DEFAULT_SETTINGS} onUpdate={vi.fn()} config={sampleConfig()} />);
+    await userEvent.selectOptions(screen.getByLabelText("Default strategy"), "medium");
+    expect(await screen.findByRole("alert")).toHaveTextContent(/socket gone/);
+  });
+
+  it("disables the config-backed pickers when no config is known", () => {
     render(<SettingsPage settings={DEFAULT_SETTINGS} onUpdate={vi.fn()} />);
+    expect(screen.getByLabelText("Default strategy")).toBeDisabled();
+    expect(screen.getByLabelText("Strategy on battery")).toBeDisabled();
     const picker = screen.getByLabelText("Strategy while charging");
     expect(picker.querySelectorAll("option")).toHaveLength(1);
   });

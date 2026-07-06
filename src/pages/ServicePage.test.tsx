@@ -45,6 +45,19 @@ describe("ServicePage", () => {
     expect(screen.getByRole("button", { name: "Start service" })).toBeInTheDocument();
   });
 
+  it("warns that the app cannot work while the service is stopped", async () => {
+    mockService({ activeState: "inactive", enabledState: "disabled" });
+    render(<ServicePage probe="service-down" />);
+    expect(await screen.findByText(/service is not running/i)).toBeInTheDocument();
+  });
+
+  it("shows no stopped-service warning while the service is active", async () => {
+    mockService({ activeState: "active", enabledState: "enabled" });
+    render(<ServicePage probe="ready" />);
+    await screen.findByText("active");
+    expect(screen.queryByText(/service is not running/i)).not.toBeInTheDocument();
+  });
+
   it("starts an inactive service", async () => {
     const actions = mockService({ activeState: "inactive", enabledState: "disabled" });
     render(<ServicePage probe="ready" />);
