@@ -94,7 +94,7 @@ export function CurveEditorPage({ telemetry }: CurveEditorPageProps) {
         type="number"
         min="1"
         max="600"
-        className="w-24 rounded-md border border-zinc-300 bg-white px-2 py-1 dark:border-zinc-700 dark:bg-zinc-900"
+        className="w-24"
         value={value ?? ""}
         onChange={(e) => {
           const raw = e.target.value;

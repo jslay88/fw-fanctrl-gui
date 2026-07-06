@@ -78,7 +78,7 @@ export function StrategySidebar({
               <input
                 autoFocus
                 aria-label="Rename strategy"
-                className="w-full rounded-md border border-sky-500 bg-white px-2 py-1.5 text-sm dark:bg-zinc-900"
+                className="w-full border-sky-500 dark:border-sky-500"
                 value={renameValue}
                 onChange={(e) => {
                   setRenameValue(e.target.value);
@@ -118,7 +118,7 @@ export function StrategySidebar({
         ))}
       </ul>
 
-      <div className="flex flex-wrap gap-1.5">
+      <div className="grid grid-cols-2 gap-1.5">
         <Button onClick={handleAdd}>New</Button>
         <Button onClick={handleDuplicate}>Duplicate</Button>
         <Button

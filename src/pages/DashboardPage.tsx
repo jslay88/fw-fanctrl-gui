@@ -76,7 +76,7 @@ export function DashboardPage({ telemetry }: DashboardPageProps) {
         <div className="flex flex-wrap items-center gap-2">
           <select
             aria-label="Strategy"
-            className="rounded-md border border-zinc-300 bg-white px-2 py-1.5 text-sm dark:border-zinc-700 dark:bg-zinc-900"
+            className="min-w-32"
             value={state.strategy}
             disabled={busy}
             onChange={(e) => {

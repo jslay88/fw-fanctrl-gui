@@ -44,7 +44,7 @@ export function SettingsPage({ settings, onUpdate }: SettingsPageProps) {
           <span className="w-40">Theme</span>
           <select
             aria-label="Theme"
-            className="rounded-md border border-zinc-300 bg-white px-2 py-1.5 dark:border-zinc-700 dark:bg-zinc-900"
+            className="min-w-40"
             value={settings.theme}
             onChange={(e) => {
               onUpdate({ theme: e.target.value as ThemePreference });
@@ -93,7 +93,7 @@ export function SettingsPage({ settings, onUpdate }: SettingsPageProps) {
             min="500"
             max="10000"
             step="100"
-            className="w-28 rounded-md border border-zinc-300 bg-white px-2 py-1.5 dark:border-zinc-700 dark:bg-zinc-900"
+            className="w-28"
             value={settings.pollIntervalMs}
             onChange={(e) => {
               const value = Number(e.target.value);
