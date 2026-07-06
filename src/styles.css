@@ -24,3 +24,23 @@ input,
 textarea {
   @apply select-text;
 }
+
+/* Custom checkboxes: the native WebKitGTK ones clip the check glyph at
+   fractional display scales. */
+input[type="checkbox"] {
+  @apply size-4 shrink-0 select-none appearance-none rounded border border-zinc-400 bg-white dark:border-zinc-600 dark:bg-zinc-900;
+}
+
+input[type="checkbox"]:checked {
+  @apply border-sky-500 bg-sky-500;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.5 6.5 11 12 5.5' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-size: 100% 100%;
+}
+
+input[type="checkbox"]:focus-visible {
+  @apply outline-2 outline-offset-1 outline-sky-500;
+}
+
+input[type="checkbox"]:disabled {
+  @apply opacity-50;
+}
