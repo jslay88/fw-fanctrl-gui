@@ -73,44 +73,48 @@ export function DashboardPage({ telemetry }: DashboardPageProps) {
       </div>
 
       <Card title="Active strategy">
-        <div className="flex flex-wrap items-center gap-2">
-          <select
-            aria-label="Strategy"
-            className="min-w-32"
-            value={state.strategy}
-            disabled={busy}
-            onChange={(e) => {
-              run(() => api.setStrategy(e.target.value));
-            }}
-          >
-            {strategies.map((name) => (
-              <option key={name} value={name}>
-                {name}
-              </option>
-            ))}
-          </select>
+        <div className="flex flex-col gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              aria-label="Strategy"
+              className="min-w-32"
+              value={state.strategy}
+              disabled={busy}
+              onChange={(e) => {
+                run(() => api.setStrategy(e.target.value));
+              }}
+            >
+              {strategies.map((name) => (
+                <option key={name} value={name}>
+                  {name}
+                </option>
+              ))}
+            </select>
 
-          {state.default ? (
-            <span className="text-xs text-zinc-500">default strategy</span>
-          ) : (
+            {state.default ? (
+              <span className="text-xs text-zinc-500">default strategy</span>
+            ) : (
+              <Button
+                disabled={busy}
+                onClick={() => {
+                  run(() => api.resetStrategy());
+                }}
+              >
+                Reset to default
+              </Button>
+            )}
+          </div>
+
+          <div>
             <Button
               disabled={busy}
               onClick={() => {
-                run(() => api.resetStrategy());
+                run(() => (state.active ? api.pause() : api.resume()));
               }}
             >
-              Reset to default
+              {state.active ? "Pause fan control" : "Resume fan control"}
             </Button>
-          )}
-
-          <Button
-            disabled={busy}
-            onClick={() => {
-              run(() => (state.active ? api.pause() : api.resume()));
-            }}
-          >
-            {state.active ? "Pause fan control" : "Resume fan control"}
-          </Button>
+          </div>
         </div>
       </Card>
     </div>
