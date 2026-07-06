@@ -3,8 +3,14 @@
 /* Class-based dark mode so the app can follow the OS theme or a manual override. */
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* Follow the app theme class, not the OS, so native widget internals
+   (select popups, number spinners, scrollbars) match the UI theme. */
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
+}
+
+:root.dark {
+  color-scheme: dark;
 }
 
 body {
