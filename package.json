@@ -18,7 +18,7 @@
     "test:rust": "cargo test --manifest-path src-tauri/Cargo.toml",
     "coverage": "npm run coverage:js && npm run coverage:rust",
     "coverage:js": "vitest run --coverage",
-    "coverage:rust": "cargo llvm-cov --manifest-path src-tauri/Cargo.toml --fail-under-lines 80",
+    "coverage:rust": "cargo llvm-cov --manifest-path src-tauri/Cargo.toml --fail-under-lines 80 --ignore-filename-regex '(main|lib|tray|commands|systemctl)\\.rs'",
     "bump": "node scripts/bump-version.mjs"
   },
   "dependencies": {

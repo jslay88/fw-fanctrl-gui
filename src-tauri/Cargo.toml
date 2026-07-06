@@ -28,6 +28,12 @@ tauri-plugin-opener = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 tauri-plugin-store = "2"
+thiserror = "2"
+indexmap = { version = "2", features = ["serde"] }
+
+[dev-dependencies]
+mockall = "0.13"
+tempfile = "3"
 
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
 tauri-plugin-autostart = "2"
