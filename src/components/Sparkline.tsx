@@ -28,7 +28,7 @@ export function Sparkline({ values, max, label }: SparklineProps) {
       aria-hidden="true"
       viewBox={`0 0 ${String(VIEW_W)} ${String(VIEW_H)}`}
       preserveAspectRatio="none"
-      className="pointer-events-none absolute inset-0 h-full w-full text-sky-500"
+      className="pointer-events-none absolute inset-0 h-full w-full text-accent-500"
     >
       <polygon
         points={`0,${String(VIEW_H)} ${points.join(" ")} ${String(VIEW_W)},${String(VIEW_H)}`}

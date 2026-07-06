@@ -3,7 +3,8 @@ import type { ButtonHTMLAttributes, ReactNode } from "react";
 type ButtonVariant = "primary" | "secondary" | "danger" | "ghost";
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
-  primary: "bg-sky-600 text-white hover:bg-sky-500 disabled:bg-zinc-400 dark:disabled:bg-zinc-700",
+  primary:
+    "bg-accent-600 text-white hover:bg-accent-500 disabled:bg-zinc-400 dark:disabled:bg-zinc-700",
   secondary:
     "bg-zinc-200 text-zinc-900 hover:bg-zinc-300 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-700",
   danger: "bg-red-600 text-white hover:bg-red-500",
@@ -35,7 +36,7 @@ export function Card({
 }) {
   return (
     <section
-      className={`rounded-xl border border-zinc-200 bg-white p-4 shadow-sm dark:border-zinc-800 dark:bg-zinc-900 ${className}`}
+      className={`rounded-xl border border-zinc-200 bg-white/60 p-4 shadow-sm backdrop-blur-sm dark:border-zinc-800 dark:bg-zinc-900/60 ${className}`}
     >
       {title !== undefined && (
         <h2 className="mb-3 text-sm font-semibold tracking-wide text-zinc-500 uppercase dark:text-zinc-400">

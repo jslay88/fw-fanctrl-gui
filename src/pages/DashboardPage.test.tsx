@@ -4,6 +4,7 @@ import { mockIPC } from "@tauri-apps/api/mocks";
 import { describe, expect, it } from "vitest";
 import { DashboardPage } from "./DashboardPage";
 import { emptyHistory, sampleHistory, sampleTelemetry } from "../test/fixtures";
+import { chooseOption } from "../test/select";
 
 describe("DashboardPage", () => {
   it("shows a waiting message without telemetry", () => {
@@ -48,7 +49,7 @@ describe("DashboardPage", () => {
     });
 
     render(<DashboardPage telemetry={sampleTelemetry()} history={emptyHistory()} />);
-    await userEvent.selectOptions(screen.getByLabelText("Strategy"), "medium");
+    await chooseOption("Strategy", "medium");
 
     await waitFor(() => {
       expect(calls).toEqual([{ name: "medium" }]);
@@ -103,7 +104,7 @@ describe("DashboardPage", () => {
     });
 
     render(<DashboardPage telemetry={sampleTelemetry()} history={emptyHistory()} />);
-    await userEvent.selectOptions(screen.getByLabelText("Strategy"), "medium");
+    await chooseOption("Strategy", "medium");
     expect(await screen.findByRole("alert")).toHaveTextContent(/nope/);
   });
 });

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Select } from "../components/Select";
 import { Sparkline } from "../components/Sparkline";
 import { Banner, Button, Card } from "../components/ui";
 import type { TelemetryHistory } from "../hooks/useTelemetryHistory";
@@ -95,21 +96,16 @@ export function DashboardPage({ telemetry, history }: DashboardPageProps) {
       <Card title="Active strategy">
         <div className="flex flex-col gap-3">
           <div className="flex flex-wrap items-center gap-2">
-            <select
-              aria-label="Strategy"
+            <Select
+              ariaLabel="Strategy"
               className="min-w-32"
               value={state.strategy}
               disabled={busy}
-              onChange={(e) => {
-                run(() => api.setStrategy(e.target.value));
+              onChange={(name) => {
+                run(() => api.setStrategy(name));
               }}
-            >
-              {strategies.map((name) => (
-                <option key={name} value={name}>
-                  {name}
-                </option>
-              ))}
-            </select>
+              options={strategies.map((name) => ({ value: name, label: name }))}
+            />
 
             {state.default ? (
               <span className="text-xs text-zinc-500">default strategy</span>

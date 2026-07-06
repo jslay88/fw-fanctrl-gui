@@ -3,10 +3,26 @@
 /* Class-based dark mode so the app can follow the OS theme or a manual override. */
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* Accent palette built around Framework orange (#f66331). */
+@theme {
+  --color-accent-50: #fef4ef;
+  --color-accent-100: #fde6da;
+  --color-accent-200: #fbc9b0;
+  --color-accent-300: #f9a37d;
+  --color-accent-400: #f7814f;
+  --color-accent-500: #f66331;
+  --color-accent-600: #e5511e;
+  --color-accent-700: #bb3d13;
+  --color-accent-800: #953313;
+  --color-accent-900: #7a2d14;
+  --color-accent-950: #421406;
+}
+
 /* Follow the app theme class, not the OS, so native widget internals
    (select popups, number spinners, scrollbars) match the UI theme. */
 :root {
   color-scheme: light;
+  accent-color: var(--color-accent-500);
 }
 
 :root.dark {
@@ -25,22 +41,22 @@ textarea {
   @apply select-text;
 }
 
-/* Uniform form controls: native selects/inputs render with inconsistent
-   heights and fonts in WebKitGTK, so normalize them to match buttons. */
+/* Uniform form controls: native inputs render with inconsistent heights and
+   fonts in WebKitGTK, so normalize them to match buttons. */
 @layer base {
-  select,
   input[type="number"],
   input[type="text"] {
     @apply h-8 rounded-md border border-zinc-300 bg-white px-2 text-sm dark:border-zinc-700 dark:bg-zinc-900;
   }
+}
 
-  select {
-    @apply cursor-default appearance-none pr-8;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4' fill='none' stroke='%2371717a' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
-    background-position: right 0.5rem center;
-    background-repeat: no-repeat;
-    background-size: 1rem;
-  }
+/* Trigger button of the custom Select component, matching the inputs. */
+.select-trigger {
+  @apply h-8 rounded-md border border-zinc-300 bg-white px-2 pr-8 text-sm dark:border-zinc-700 dark:bg-zinc-900;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4' fill='none' stroke='%2371717a' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-position: right 0.5rem center;
+  background-repeat: no-repeat;
+  background-size: 1rem;
 }
 
 /* Custom checkboxes: the native WebKitGTK ones clip the check glyph at
@@ -50,13 +66,13 @@ input[type="checkbox"] {
 }
 
 input[type="checkbox"]:checked {
-  @apply border-sky-500 bg-sky-500;
+  @apply border-accent-500 bg-accent-500;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.5 6.5 11 12 5.5' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   background-size: 100% 100%;
 }
 
 input[type="checkbox"]:focus-visible {
-  @apply outline-2 outline-offset-1 outline-sky-500;
+  @apply outline-2 outline-offset-1 outline-accent-500;
 }
 
 input[type="checkbox"]:disabled {

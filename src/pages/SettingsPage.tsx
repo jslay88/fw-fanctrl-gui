@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { disable, enable, isEnabled } from "@tauri-apps/plugin-autostart";
+import { Select } from "../components/Select";
 import { Banner, Card } from "../components/ui";
 import { setDefaultStrategy, setDischargingStrategy } from "../lib/config";
 import { api } from "../lib/ipc";
@@ -54,23 +55,18 @@ export function SettingsPage({ settings, onUpdate, config = null }: SettingsPage
       {error !== null && <Banner tone="error">{error}</Banner>}
 
       <Card title="Appearance">
-        <label className="flex items-center gap-3 text-sm">
+        <div className="flex items-center gap-3 text-sm">
           <span className="w-40">Theme</span>
-          <select
-            aria-label="Theme"
+          <Select
+            ariaLabel="Theme"
             className="min-w-40"
             value={settings.theme}
-            onChange={(e) => {
-              onUpdate({ theme: e.target.value as ThemePreference });
+            onChange={(value) => {
+              onUpdate({ theme: value as ThemePreference });
             }}
-          >
-            {THEMES.map((theme) => (
-              <option key={theme.value} value={theme.value}>
-                {theme.label}
-              </option>
-            ))}
-          </select>
-        </label>
+            options={THEMES.map((theme) => ({ value: theme.value, label: theme.label }))}
+          />
+        </div>
       </Card>
 
       <Card title="Startup">
@@ -101,63 +97,50 @@ export function SettingsPage({ settings, onUpdate, config = null }: SettingsPage
 
       <Card title="Strategy roles">
         <div className="flex flex-col gap-2 text-sm">
-          <label className="flex items-center gap-3">
+          <div className="flex items-center gap-3">
             <span className="w-40">Default strategy</span>
-            <select
-              aria-label="Default strategy"
+            <Select
+              ariaLabel="Default strategy"
               className="min-w-40"
               value={config?.defaultStrategy ?? ""}
               disabled={config === null}
-              onChange={(e) => {
-                if (config !== null) applyConfigChange(setDefaultStrategy(config, e.target.value));
+              onChange={(name) => {
+                if (config !== null) applyConfigChange(setDefaultStrategy(config, name));
               }}
-            >
-              {strategies.map((name) => (
-                <option key={name} value={name}>
-                  {name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="flex items-center gap-3">
+              options={strategies.map((name) => ({ value: name, label: name }))}
+            />
+          </div>
+          <div className="flex items-center gap-3">
             <span className="w-40">Strategy on battery</span>
-            <select
-              aria-label="Strategy on battery"
+            <Select
+              ariaLabel="Strategy on battery"
               className="min-w-40"
               value={config?.strategyOnDischarging ?? ""}
               disabled={config === null}
-              onChange={(e) => {
-                if (config !== null) {
-                  applyConfigChange(setDischargingStrategy(config, e.target.value));
-                }
+              onChange={(name) => {
+                if (config !== null) applyConfigChange(setDischargingStrategy(config, name));
               }}
-            >
-              <option value="">Off (use default)</option>
-              {strategies.map((name) => (
-                <option key={name} value={name}>
-                  {name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="flex items-center gap-3">
+              options={[
+                { value: "", label: "Off (use default)" },
+                ...strategies.map((name) => ({ value: name, label: name })),
+              ]}
+            />
+          </div>
+          <div className="flex items-center gap-3">
             <span className="w-40">Strategy while charging</span>
-            <select
-              aria-label="Strategy while charging"
+            <Select
+              ariaLabel="Strategy while charging"
               className="min-w-40"
               value={settings.chargingStrategy}
-              onChange={(e) => {
-                onUpdate({ chargingStrategy: e.target.value });
+              onChange={(name) => {
+                onUpdate({ chargingStrategy: name });
               }}
-            >
-              <option value="">Off (use default)</option>
-              {strategies.map((name) => (
-                <option key={name} value={name}>
-                  {name}
-                </option>
-              ))}
-            </select>
-          </label>
+              options={[
+                { value: "", label: "Off (use default)" },
+                ...strategies.map((name) => ({ value: name, label: name })),
+              ]}
+            />
+          </div>
           <p className="text-xs text-zinc-500 dark:text-zinc-400">
             Default and on-battery are stored in the fw-fanctrl configuration and apply immediately.
             The charging strategy is handled by this app: it applies while the battery is charging
@@ -167,23 +150,110 @@ export function SettingsPage({ settings, onUpdate, config = null }: SettingsPage
         </div>
       </Card>
 
+      <Card title="Battery">
+        <div className="flex flex-col gap-2 text-sm">
+          <div className="flex items-center gap-3">
+            <label className="flex items-center gap-3">
+              <input
+                type="checkbox"
+                checked={settings.chargedThresholdEnabled}
+                onChange={(e) => {
+                  onUpdate({ chargedThresholdEnabled: e.target.checked });
+                }}
+              />
+              <span>Treat battery as charged at</span>
+            </label>
+            <NumberField
+              ariaLabel="Charged percentage"
+              min={1}
+              max={99}
+              step={1}
+              className="w-20"
+              value={settings.chargedThresholdPercent}
+              disabled={!settings.chargedThresholdEnabled}
+              onCommit={(value) => {
+                onUpdate({ chargedThresholdPercent: value });
+              }}
+            />
+            <span>%</span>
+          </div>
+          <p className="text-xs text-zinc-500 dark:text-zinc-400">
+            With a battery charge limit the system may report “charging” indefinitely without ever
+            reaching full. Enable this so the charging strategy releases once the battery reaches
+            the given percentage.
+          </p>
+        </div>
+      </Card>
+
       <Card title="Telemetry">
         <label className="flex items-center gap-3 text-sm">
           <span className="w-40">Poll interval (ms)</span>
-          <input
-            type="number"
-            min="500"
-            max="10000"
-            step="100"
+          <NumberField
+            min={500}
+            max={10000}
+            step={100}
             className="w-28"
             value={settings.pollIntervalMs}
-            onChange={(e) => {
-              const value = Number(e.target.value);
-              if (!Number.isNaN(value)) onUpdate({ pollIntervalMs: value });
+            onCommit={(value) => {
+              onUpdate({ pollIntervalMs: value });
             }}
           />
         </label>
       </Card>
     </div>
+  );
+}
+
+interface NumberFieldProps {
+  value: number;
+  min: number;
+  max: number;
+  step: number;
+  onCommit: (value: number) => void;
+  ariaLabel?: string;
+  disabled?: boolean;
+  className?: string;
+}
+
+/**
+ * Number input that tracks the raw text while focused. A controlled numeric
+ * input would coerce an emptied field to 0 mid-edit (showing values like
+ * "090"); here valid values are committed (clamped to min/max) as they are
+ * typed and the display falls back to the committed value on blur.
+ */
+function NumberField({
+  value,
+  min,
+  max,
+  step,
+  onCommit,
+  ariaLabel,
+  disabled = false,
+  className = "",
+}: NumberFieldProps) {
+  const [draft, setDraft] = useState<string | null>(null);
+
+  return (
+    <input
+      type="number"
+      aria-label={ariaLabel}
+      min={min}
+      max={max}
+      step={step}
+      className={className}
+      disabled={disabled}
+      value={draft ?? value}
+      onChange={(e) => {
+        const raw = e.target.value;
+        setDraft(raw);
+        const parsed = Number(raw);
+        if (raw !== "" && !Number.isNaN(parsed)) {
+          onCommit(Math.min(max, Math.max(min, parsed)));
+        }
+      }}
+      onBlur={() => {
+        setDraft(null);
+      }}
+    />
   );
 }

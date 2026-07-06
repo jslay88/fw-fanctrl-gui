@@ -140,7 +140,7 @@ export function CurveChart({ curve, onChange, liveTemp, disabled = false }: Curv
           d={path}
           fill="none"
           strokeWidth="2.5"
-          className="stroke-sky-500 dark:stroke-sky-400"
+          className="stroke-accent-500 dark:stroke-accent-400"
         />
 
         {curve.map((point, index) => (
@@ -154,7 +154,7 @@ export function CurveChart({ curve, onChange, liveTemp, disabled = false }: Curv
             className={
               disabled
                 ? "fill-zinc-400"
-                : "cursor-grab fill-sky-600 hover:fill-sky-400 dark:fill-sky-300"
+                : "cursor-grab fill-accent-600 hover:fill-accent-400 dark:fill-accent-300"
             }
             onPointerDown={startDrag(index)}
             onDoubleClick={removeAt(index)}

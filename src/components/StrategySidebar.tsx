@@ -89,7 +89,7 @@ export function StrategySidebar({
               <input
                 autoFocus
                 aria-label="Rename strategy"
-                className="w-full border-sky-500 dark:border-sky-500"
+                className="w-full border-accent-500 dark:border-accent-500"
                 value={renameValue}
                 onChange={(e) => {
                   setRenameValue(e.target.value);
@@ -112,7 +112,7 @@ export function StrategySidebar({
                 }}
                 className={`flex w-full items-center justify-between rounded-md px-2 py-1.5 text-left text-sm ${
                   name === selected
-                    ? "bg-sky-600 text-white"
+                    ? "bg-accent-600 text-white"
                     : "hover:bg-zinc-200 dark:hover:bg-zinc-800"
                 }`}
               >

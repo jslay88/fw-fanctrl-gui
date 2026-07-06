@@ -7,6 +7,7 @@ import { SettingsPage } from "./SettingsPage";
 import { DEFAULT_SETTINGS, type AppSettings } from "../lib/settings";
 import type { FanctrlConfig } from "../lib/types";
 import { sampleConfig } from "../test/fixtures";
+import { chooseOption } from "../test/select";
 
 /** Stateful wrapper so controlled inputs behave like in the real app. */
 function StatefulSettings({ onUpdate }: { onUpdate: (partial: Partial<AppSettings>) => void }) {
@@ -40,7 +41,7 @@ describe("SettingsPage", () => {
   it("changes the theme preference", async () => {
     const onUpdate = vi.fn();
     render(<SettingsPage settings={DEFAULT_SETTINGS} onUpdate={onUpdate} />);
-    await userEvent.selectOptions(screen.getByLabelText("Theme"), "dark");
+    await chooseOption("Theme", "Dark");
     expect(onUpdate).toHaveBeenCalledWith({ theme: "dark" });
   });
 
@@ -98,17 +99,62 @@ describe("SettingsPage", () => {
     expect(interval).toHaveValue(3000);
   });
 
+  it("enables the charged percentage threshold and edits it", async () => {
+    const onUpdate = vi.fn();
+    render(<StatefulSettings onUpdate={onUpdate} />);
+
+    const percent = screen.getByLabelText("Charged percentage");
+    expect(percent).toBeDisabled();
+
+    await userEvent.click(screen.getByRole("checkbox", { name: /treat battery as charged/i }));
+    expect(onUpdate).toHaveBeenCalledWith({ chargedThresholdEnabled: true });
+    expect(percent).toBeEnabled();
+
+    await userEvent.clear(percent);
+    await userEvent.type(percent, "85");
+    expect(onUpdate).toHaveBeenLastCalledWith({ chargedThresholdPercent: 85 });
+    expect(percent).toHaveValue(85);
+  });
+
+  it("shows exactly the typed digits without a forced leading zero", async () => {
+    render(<StatefulSettings onUpdate={vi.fn()} />);
+    await userEvent.click(screen.getByRole("checkbox", { name: /treat battery as charged/i }));
+
+    const percent = screen.getByLabelText<HTMLInputElement>("Charged percentage");
+    await userEvent.clear(percent);
+    await userEvent.type(percent, "90");
+    expect(percent.value).toBe("90");
+  });
+
+  it("clamps the charged percentage to 1-99 when leaving the field", async () => {
+    const onUpdate = vi.fn();
+    render(<StatefulSettings onUpdate={onUpdate} />);
+    await userEvent.click(screen.getByRole("checkbox", { name: /treat battery as charged/i }));
+
+    const percent = screen.getByLabelText("Charged percentage");
+    await userEvent.clear(percent);
+    await userEvent.type(percent, "150");
+    await userEvent.tab();
+    expect(onUpdate).toHaveBeenLastCalledWith({ chargedThresholdPercent: 99 });
+    expect(percent).toHaveValue(99);
+
+    await userEvent.clear(percent);
+    await userEvent.type(percent, "0");
+    await userEvent.tab();
+    expect(onUpdate).toHaveBeenLastCalledWith({ chargedThresholdPercent: 1 });
+    expect(percent).toHaveValue(1);
+  });
+
   it("selects and clears the charging strategy", async () => {
     const onUpdate = vi.fn();
     render(
       <SettingsPage settings={DEFAULT_SETTINGS} onUpdate={onUpdate} config={sampleConfig()} />,
     );
 
-    const picker = screen.getByLabelText("Strategy while charging");
-    await userEvent.selectOptions(picker, "medium");
+    await chooseOption("Strategy while charging", "medium");
     expect(onUpdate).toHaveBeenCalledWith({ chargingStrategy: "medium" });
 
-    await userEvent.selectOptions(picker, "");
+    await chooseOption("Strategy while charging", "Off (use default)");
     expect(onUpdate).toHaveBeenCalledWith({ chargingStrategy: "" });
   });
 
@@ -121,13 +167,13 @@ describe("SettingsPage", () => {
 
     render(<SettingsPage settings={DEFAULT_SETTINGS} onUpdate={vi.fn()} config={sampleConfig()} />);
 
-    await userEvent.selectOptions(screen.getByLabelText("Default strategy"), "medium");
+    await chooseOption("Default strategy", "medium");
     await waitFor(() => {
       expect(applied).toHaveLength(1);
     });
     expect((applied[0] as { config: FanctrlConfig }).config.defaultStrategy).toBe("medium");
 
-    await userEvent.selectOptions(screen.getByLabelText("Strategy on battery"), "medium");
+    await chooseOption("Strategy on battery", "medium");
     await waitFor(() => {
       expect(applied).toHaveLength(2);
     });
@@ -141,15 +187,16 @@ describe("SettingsPage", () => {
     });
 
     render(<SettingsPage settings={DEFAULT_SETTINGS} onUpdate={vi.fn()} config={sampleConfig()} />);
-    await userEvent.selectOptions(screen.getByLabelText("Default strategy"), "medium");
+    await chooseOption("Default strategy", "medium");
     expect(await screen.findByRole("alert")).toHaveTextContent(/socket gone/);
   });
 
-  it("disables the config-backed pickers when no config is known", () => {
+  it("disables the config-backed pickers when no config is known", async () => {
     render(<SettingsPage settings={DEFAULT_SETTINGS} onUpdate={vi.fn()} />);
-    expect(screen.getByLabelText("Default strategy")).toBeDisabled();
-    expect(screen.getByLabelText("Strategy on battery")).toBeDisabled();
-    const picker = screen.getByLabelText("Strategy while charging");
-    expect(picker.querySelectorAll("option")).toHaveLength(1);
+    expect(screen.getByRole("button", { name: "Default strategy" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Strategy on battery" })).toBeDisabled();
+
+    await userEvent.click(screen.getByRole("button", { name: "Strategy while charging" }));
+    expect(screen.getAllByRole("option")).toHaveLength(1);
   });
 });

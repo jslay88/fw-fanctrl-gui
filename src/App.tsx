@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { GearBackdrop } from "./components/GearBackdrop";
 import { Banner } from "./components/ui";
 import { useSettings } from "./hooks/useSettings";
 import { useTelemetry } from "./hooks/useTelemetry";
@@ -33,6 +34,7 @@ function App() {
 
   return (
     <div className="flex h-screen flex-col">
+      <GearBackdrop />
       <header className="flex items-center gap-1 border-b border-zinc-200 px-3 py-2 dark:border-zinc-800">
         <h1 className="mr-4 text-base font-semibold">Framework Fan Control</h1>
         <nav className="flex gap-1" aria-label="Pages">
@@ -45,7 +47,7 @@ function App() {
               }}
               className={`rounded-md px-3 py-1.5 text-sm font-medium ${
                 tab === id
-                  ? "bg-sky-600 text-white"
+                  ? "bg-accent-600 text-white"
                   : "text-zinc-600 hover:bg-zinc-200 dark:text-zinc-300 dark:hover:bg-zinc-800"
               }`}
             >

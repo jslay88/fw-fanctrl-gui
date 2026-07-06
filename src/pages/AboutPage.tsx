@@ -56,7 +56,7 @@ export function AboutPage() {
 function ExternalLink({ href, children }: { href: string; children: React.ReactNode }) {
   return (
     <a
-      className="text-sky-600 underline hover:text-sky-500 dark:text-sky-400"
+      className="text-accent-600 underline hover:text-accent-500 dark:text-accent-400"
       href={href}
       target="_blank"
       rel="noreferrer"
