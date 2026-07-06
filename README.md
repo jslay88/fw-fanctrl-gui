@@ -11,6 +11,8 @@ A graphical fan curve editor, live telemetry dashboard, and tray profile switche
 
 ![Curve editor](docs/screenshots/curve-editor.png)
 
+![Settings](docs/screenshots/settings.png)
+
 ## Features
 
 - **Draggable fan curve editor** — drag points on an SVG chart, add points by clicking a
