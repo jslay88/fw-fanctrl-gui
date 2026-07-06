@@ -1,0 +1,18 @@
+{
+  "format": "fw-fanctrl-gui/strategy",
+  "name": "quiet",
+  "strategy": {
+    "fanSpeedUpdateFrequency": 1,
+    "movingAverageInterval": 30,
+    "speedCurve": [
+      { "temp": 0, "speed": 0 },
+      { "temp": 60, "speed": 0 },
+      { "temp": 65, "speed": 15 },
+      { "temp": 70, "speed": 30 },
+      { "temp": 75, "speed": 55 },
+      { "temp": 78, "speed": 75 },
+      { "temp": 80, "speed": 90 },
+      { "temp": 82, "speed": 100 }
+    ]
+  }
+}

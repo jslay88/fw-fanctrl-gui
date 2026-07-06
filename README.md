@@ -20,7 +20,8 @@ A graphical fan curve editor, live telemetry dashboard, and tray profile switche
   default strategy and the strategy used on battery (discharging).
 - **Import/export** — share a single strategy as a small JSON file, or export the whole
   configuration (drop-in compatible with `/etc/fw-fanctrl/config.json`). Imports are
-  validated and added to the draft with collision-free names.
+  validated and added to the draft with collision-free names. Ready-made profiles live
+  in [curves/](curves/README.md) — contributions welcome.
 - **Live dashboard** — current temperature, effective (smoothed) temperature, target fan
   speed percentage, and real fan RPM read from sysfs.
 - **Tray icon** — switch profiles, pause/resume fan control, or open the window from a
@@ -85,6 +86,8 @@ npm run tauri build   # bundles land in src-tauri/target/release/bundle/
   as a local draft until you press **Apply**, which validates and sends the full config
   to the fw-fanctrl service. **Revert** discards the draft. If something else edits the
   config while you have unsaved changes, the editor warns you before overwriting.
+  Import/export lives here too; community profiles are collected in
+  [curves/](curves/README.md).
 - **Service** — unit status plus start/stop/restart/enable/disable. Expect a polkit
   password prompt; the app itself never elevates.
 - **Settings** — theme override, autostart on login, start minimized to tray, and

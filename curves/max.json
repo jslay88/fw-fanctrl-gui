@@ -1,0 +1,12 @@
+{
+  "format": "fw-fanctrl-gui/strategy",
+  "name": "max",
+  "strategy": {
+    "fanSpeedUpdateFrequency": 5,
+    "movingAverageInterval": 30,
+    "speedCurve": [
+      { "temp": 0, "speed": 100 },
+      { "temp": 100, "speed": 100 }
+    ]
+  }
+}
