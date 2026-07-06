@@ -22,4 +22,7 @@ pub enum PowerState {
 pub trait PowerReader: Send + Sync {
     /// Returns the current battery power state.
     fn power_state(&self) -> PowerState;
+
+    /// Returns the battery charge percentage (0-100), if available.
+    fn capacity(&self) -> Option<u8>;
 }

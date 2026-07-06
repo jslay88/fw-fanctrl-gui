@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { DEFAULT_SETTINGS, loadSettings, saveSettings } from "./settings";
+import { chargedThreshold, DEFAULT_SETTINGS, loadSettings, saveSettings } from "./settings";
 
 const store = vi.hoisted(() => ({
   values: new Map<string, unknown>(),
@@ -44,5 +44,22 @@ describe("settings persistence", () => {
     store.failing = true;
     await expect(loadSettings()).resolves.toEqual(DEFAULT_SETTINGS);
     await expect(saveSettings(DEFAULT_SETTINGS)).resolves.toBeUndefined();
+  });
+
+  it("derives the charged threshold from the enable flag", () => {
+    expect(chargedThreshold(DEFAULT_SETTINGS)).toBeNull();
+    expect(
+      chargedThreshold({
+        ...DEFAULT_SETTINGS,
+        chargedThresholdEnabled: true,
+        chargedThresholdPercent: 85,
+      }),
+    ).toBe(85);
+  });
+
+  it("clamps out-of-range charged thresholds", () => {
+    const enabled = { ...DEFAULT_SETTINGS, chargedThresholdEnabled: true };
+    expect(chargedThreshold({ ...enabled, chargedThresholdPercent: 150 })).toBe(99);
+    expect(chargedThreshold({ ...enabled, chargedThresholdPercent: 0 })).toBe(1);
   });
 });

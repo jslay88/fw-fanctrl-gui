@@ -92,6 +92,14 @@ pub fn set_charging_strategy(
     core.set_charging_strategy(name.as_deref())
 }
 
+#[tauri::command]
+pub fn set_charged_threshold(
+    core: State<'_, Arc<AppCore>>,
+    percent: Option<u8>,
+) -> Result<(), CoreError> {
+    core.set_charged_threshold(percent)
+}
+
 /// Prompts for a save location and writes `contents`; `false` when canceled.
 ///
 /// Async so the blocking native dialog runs off the main thread.

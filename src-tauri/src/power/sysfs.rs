@@ -69,6 +69,11 @@ impl PowerReader for SysfsPowerReader {
             Err(_) => PowerState::Unknown,
         }
     }
+
+    fn capacity(&self) -> Option<u8> {
+        let raw = fs::read_to_string(self.battery_dir()?.join("capacity")).ok()?;
+        raw.trim().parse().ok()
+    }
 }
 
 #[cfg(test)]
@@ -134,5 +139,24 @@ mod tests {
             SysfsPowerReader::new(root.path()).power_state(),
             PowerState::Charging
         );
+    }
+
+    #[test]
+    fn reads_capacity_percentage() {
+        let root = fake_supply(&[("BAT0", "Charging")]);
+        fs::write(root.path().join("BAT0").join("capacity"), "79\n").unwrap();
+        assert_eq!(SysfsPowerReader::new(root.path()).capacity(), Some(79));
+    }
+
+    #[test]
+    fn capacity_is_none_when_missing_or_invalid() {
+        let root = fake_supply(&[("BAT0", "Charging")]);
+        assert_eq!(SysfsPowerReader::new(root.path()).capacity(), None);
+
+        fs::write(root.path().join("BAT0").join("capacity"), "garbage\n").unwrap();
+        assert_eq!(SysfsPowerReader::new(root.path()).capacity(), None);
+
+        let empty = tempfile::tempdir().unwrap();
+        assert_eq!(SysfsPowerReader::new(empty.path()).capacity(), None);
     }
 }

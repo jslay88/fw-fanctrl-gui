@@ -10,6 +10,14 @@ export interface AppSettings {
   pollIntervalMs: number;
   /** Strategy applied while the battery is charging ("" = disabled). */
   chargingStrategy: string;
+  /**
+   * Treat the battery as charged at `chargedThresholdPercent`. For batteries
+   * with a charge limit the kernel reports "Charging" indefinitely; this lets
+   * the charging strategy release once the limit is reached.
+   */
+  chargedThresholdEnabled: boolean;
+  /** Charge percentage at which the battery counts as charged. */
+  chargedThresholdPercent: number;
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -17,7 +25,21 @@ export const DEFAULT_SETTINGS: AppSettings = {
   startMinimized: false,
   pollIntervalMs: 2000,
   chargingStrategy: "",
+  chargedThresholdEnabled: false,
+  chargedThresholdPercent: 80,
 };
+
+/** Clamps the charged percentage to its valid range. */
+export function clampChargedPercent(percent: number): number {
+  return Math.min(99, Math.max(1, percent));
+}
+
+/** The charged threshold to push to the backend (`null` = disabled). */
+export function chargedThreshold(settings: AppSettings): number | null {
+  return settings.chargedThresholdEnabled
+    ? clampChargedPercent(settings.chargedThresholdPercent)
+    : null;
+}
 
 const STORE_FILE = "settings.json";
 const KEY = "settings";

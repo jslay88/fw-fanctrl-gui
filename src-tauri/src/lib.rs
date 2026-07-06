@@ -92,6 +92,7 @@ pub fn run() {
             commands::service_action,
             commands::set_poll_interval,
             commands::set_charging_strategy,
+            commands::set_charged_threshold,
             commands::save_json_file,
             commands::open_json_file,
         ])

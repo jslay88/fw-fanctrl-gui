@@ -46,6 +46,11 @@ struct ChargingOverride {
     applied: bool,
     /// Last observed power state, to detect transitions.
     last_state: Option<PowerState>,
+    /// Charge percentage at which the battery counts as charged (`None` = off).
+    ///
+    /// For batteries with a charge limit that never report `Full`, the kernel
+    /// keeps the status at `Charging` indefinitely; this treats them as idle.
+    charged_threshold: Option<u8>,
 }
 
 /// Application core wiring the fanctrl, systemd, hwmon, and power boundaries.
@@ -140,12 +145,27 @@ impl AppCore {
         Ok(self.systemd.action(action)?)
     }
 
+    /// The power state after applying the charged-percentage threshold: a
+    /// battery held at its charge limit reports `Charging` forever, so above
+    /// the threshold it is treated as idle on AC.
+    fn effective_power_state(&self, charged_threshold: Option<u8>) -> PowerState {
+        let raw = self.power.power_state();
+        if raw != PowerState::Charging {
+            return raw;
+        }
+        match (charged_threshold, self.power.capacity()) {
+            (Some(limit), Some(capacity)) if capacity >= limit => PowerState::AcIdle,
+            _ => PowerState::Charging,
+        }
+    }
+
     /// Configures the strategy to use while the battery is charging
     /// (`None` disables the feature), applying or releasing it immediately
     /// when the battery is already charging.
     pub fn set_charging_strategy(&self, strategy: Option<&str>) -> Result<(), CoreError> {
-        let currently_charging = self.power.power_state() == PowerState::Charging;
         let mut charging = self.charging.lock().unwrap();
+        let currently_charging =
+            self.effective_power_state(charging.charged_threshold) == PowerState::Charging;
         let was_applied = charging.applied;
         charging.strategy = strategy.filter(|s| !s.is_empty()).map(str::to_owned);
 
@@ -161,14 +181,39 @@ impl AppCore {
         Ok(())
     }
 
+    /// Configures the charged-percentage threshold (`None` disables it) and
+    /// immediately applies or releases the charging strategy if the effective
+    /// power state changed as a result. Values are clamped to 1-99: 0 would
+    /// always trigger and 100+ could never release on charge-limited batteries.
+    pub fn set_charged_threshold(&self, threshold: Option<u8>) -> Result<(), CoreError> {
+        let threshold = threshold.map(|t| t.clamp(1, 99));
+        let mut charging = self.charging.lock().unwrap();
+        charging.charged_threshold = threshold;
+        if charging.strategy.is_none() {
+            return Ok(());
+        }
+
+        let effectively_charging = self.effective_power_state(threshold) == PowerState::Charging;
+        if effectively_charging && !charging.applied {
+            if let Some(name) = &charging.strategy {
+                self.fanctrl.set_strategy(name)?;
+                charging.applied = true;
+            }
+        } else if !effectively_charging && charging.applied {
+            self.fanctrl.reset_strategy()?;
+            charging.applied = false;
+        }
+        Ok(())
+    }
+
     /// Reacts to battery state transitions; called from the telemetry poller.
     ///
     /// Applies the charging strategy when charging starts and returns to the
     /// default when charging ends (unless the user picked a strategy manually
     /// in the meantime). Discharging is left to fw-fanctrl itself.
     pub fn power_tick(&self) {
-        let state = self.power.power_state();
         let mut charging = self.charging.lock().unwrap();
+        let state = self.effective_power_state(charging.charged_threshold);
         let previous = charging.last_state.replace(state);
         if previous == Some(state) || charging.strategy.is_none() {
             return;
@@ -190,7 +235,8 @@ impl AppCore {
 
     /// Builds the periodic snapshot pushed to the frontend and tray.
     pub fn telemetry(&self) -> TelemetrySnapshot {
-        let power = self.power.power_state();
+        let threshold = self.charging.lock().unwrap().charged_threshold;
+        let power = self.effective_power_state(threshold);
         match self.fanctrl.state() {
             Ok(state) => TelemetrySnapshot {
                 state: Some(state),
@@ -272,6 +318,7 @@ mod tests {
         fn new() -> Self {
             let mut power = MockPowerReader::new();
             power.expect_power_state().returning(|| PowerState::Unknown);
+            power.expect_capacity().returning(|| None);
             Self {
                 fanctrl: MockFanctrlClient::new(),
                 systemd: MockSystemdClient::new(),
@@ -284,12 +331,18 @@ mod tests {
         /// Replaces the default power mock with one that plays back `states`
         /// in order (repeating the final state).
         fn power_sequence(&mut self, states: Vec<PowerState>) {
+            self.power_sequence_with_capacity(states, None);
+        }
+
+        /// Like [`Self::power_sequence`], with a fixed battery capacity.
+        fn power_sequence_with_capacity(&mut self, states: Vec<PowerState>, capacity: Option<u8>) {
             let mut power = MockPowerReader::new();
             let index = std::sync::atomic::AtomicUsize::new(0);
             power.expect_power_state().returning(move || {
                 let i = index.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
                 states[i.min(states.len() - 1)]
             });
+            power.expect_capacity().returning(move || capacity);
             self.power = power;
         }
 
@@ -499,6 +552,106 @@ mod tests {
         let (core, _backups, _dir) = builder.build();
         core.set_charging_strategy(Some("performance")).unwrap();
         core.set_charging_strategy(None).unwrap();
+    }
+
+    #[test]
+    fn charging_counts_as_charged_above_threshold() {
+        let mut builder = CoreBuilder::new();
+        // Battery pinned at 80% by a charge limit: status stays Charging.
+        builder.power_sequence_with_capacity(vec![PowerState::Charging], Some(80));
+        builder.fanctrl.expect_set_strategy().never();
+        builder.fanctrl.expect_reset_strategy().never();
+        builder
+            .fanctrl
+            .expect_state()
+            .returning(|| Ok(sample_state()));
+        builder.hwmon.expect_fan_rpms().returning(Vec::new);
+
+        let (core, _backups, _dir) = builder.build();
+        core.set_charged_threshold(Some(80)).unwrap();
+        core.set_charging_strategy(Some("performance")).unwrap();
+        core.power_tick();
+        assert_eq!(core.telemetry().power, PowerState::AcIdle);
+    }
+
+    #[test]
+    fn charging_strategy_applies_below_threshold() {
+        let mut builder = CoreBuilder::new();
+        builder.power_sequence_with_capacity(vec![PowerState::Charging], Some(50));
+        builder
+            .fanctrl
+            .expect_set_strategy()
+            .with(eq("performance"))
+            .times(1)
+            .returning(|_| Ok(()));
+
+        let (core, _backups, _dir) = builder.build();
+        core.set_charged_threshold(Some(80)).unwrap();
+        core.set_charging_strategy(Some("performance")).unwrap();
+    }
+
+    #[test]
+    fn enabling_threshold_releases_active_override() {
+        let mut builder = CoreBuilder::new();
+        builder.power_sequence_with_capacity(vec![PowerState::Charging], Some(85));
+        builder
+            .fanctrl
+            .expect_set_strategy()
+            .times(1)
+            .returning(|_| Ok(()));
+        builder
+            .fanctrl
+            .expect_reset_strategy()
+            .times(1)
+            .returning(|| Ok(()));
+
+        let (core, _backups, _dir) = builder.build();
+        // No threshold yet: the override applies while charging.
+        core.set_charging_strategy(Some("performance")).unwrap();
+        // Threshold below current capacity: battery counts as charged -> reset.
+        core.set_charged_threshold(Some(80)).unwrap();
+    }
+
+    #[test]
+    fn disabling_threshold_reapplies_override_while_charging() {
+        let mut builder = CoreBuilder::new();
+        builder.power_sequence_with_capacity(vec![PowerState::Charging], Some(85));
+        builder
+            .fanctrl
+            .expect_set_strategy()
+            .with(eq("performance"))
+            .times(1)
+            .returning(|_| Ok(()));
+
+        let (core, _backups, _dir) = builder.build();
+        core.set_charged_threshold(Some(80)).unwrap();
+        core.set_charging_strategy(Some("performance")).unwrap(); // no-op: counts as charged
+        core.set_charged_threshold(None).unwrap(); // raw Charging again -> apply
+    }
+
+    #[test]
+    fn threshold_is_clamped_to_valid_percentages() {
+        let mut builder = CoreBuilder::new();
+        // 99% battery pinned by a charge limit, still reporting Charging.
+        builder.power_sequence_with_capacity(vec![PowerState::Charging], Some(99));
+        builder.fanctrl.expect_set_strategy().never();
+
+        let (core, _backups, _dir) = builder.build();
+        // 150 clamps to 99, so 99% capacity counts as charged -> no apply.
+        core.set_charged_threshold(Some(150)).unwrap();
+        core.set_charging_strategy(Some("performance")).unwrap();
+    }
+
+    #[test]
+    fn threshold_is_inert_without_charging_strategy() {
+        let mut builder = CoreBuilder::new();
+        builder.power_sequence_with_capacity(vec![PowerState::Charging], Some(85));
+        builder.fanctrl.expect_set_strategy().never();
+        builder.fanctrl.expect_reset_strategy().never();
+
+        let (core, _backups, _dir) = builder.build();
+        core.set_charged_threshold(Some(80)).unwrap();
+        core.set_charged_threshold(None).unwrap();
     }
 
     #[test]

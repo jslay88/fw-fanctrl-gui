@@ -38,6 +38,7 @@ export const api = {
   serviceAction: (action: UnitAction) => call("service_action", { action }),
   setPollInterval: (ms: number) => call("set_poll_interval", { ms }),
   setChargingStrategy: (name: string | null) => call("set_charging_strategy", { name }),
+  setChargedThreshold: (percent: number | null) => call("set_charged_threshold", { percent }),
   /** Native save dialog; resolves false when the user cancels. */
   saveJsonFile: (suggestedName: string, contents: string) =>
     invoke<boolean>("save_json_file", { suggestedName, contents }),

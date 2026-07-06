@@ -1,6 +1,12 @@
 import { useEffect, useState } from "react";
 import { api } from "../lib/ipc";
-import { DEFAULT_SETTINGS, loadSettings, saveSettings, type AppSettings } from "../lib/settings";
+import {
+  chargedThreshold,
+  DEFAULT_SETTINGS,
+  loadSettings,
+  saveSettings,
+  type AppSettings,
+} from "../lib/settings";
 
 /**
  * Persisted app settings. Updates are saved to the store and side effects
@@ -18,6 +24,7 @@ export function useSettings() {
       setLoaded(true);
       void api.setPollInterval(persisted.pollIntervalMs).catch(() => undefined);
       void api.setChargingStrategy(persisted.chargingStrategy || null).catch(() => undefined);
+      void api.setChargedThreshold(chargedThreshold(persisted)).catch(() => undefined);
     });
     return () => {
       cancelled = true;
@@ -33,6 +40,12 @@ export function useSettings() {
       }
       if (partial.chargingStrategy !== undefined) {
         void api.setChargingStrategy(next.chargingStrategy || null).catch(() => undefined);
+      }
+      if (
+        partial.chargedThresholdEnabled !== undefined ||
+        partial.chargedThresholdPercent !== undefined
+      ) {
+        void api.setChargedThreshold(chargedThreshold(next)).catch(() => undefined);
       }
       return next;
     });
