@@ -4,18 +4,20 @@ import { useSettings } from "./hooks/useSettings";
 import { useTelemetry } from "./hooks/useTelemetry";
 import { useTelemetryHistory } from "./hooks/useTelemetryHistory";
 import { useTheme } from "./hooks/useTheme";
+import { AboutPage } from "./pages/AboutPage";
 import { CurveEditorPage } from "./pages/CurveEditorPage";
 import { DashboardPage } from "./pages/DashboardPage";
 import { ServicePage } from "./pages/ServicePage";
 import { SettingsPage } from "./pages/SettingsPage";
 
-type Tab = "dashboard" | "curves" | "service" | "settings";
+type Tab = "dashboard" | "curves" | "service" | "settings" | "about";
 
 const TABS: { id: Tab; label: string }[] = [
   { id: "dashboard", label: "Dashboard" },
   { id: "curves", label: "Fan Curves" },
   { id: "service", label: "Service" },
   { id: "settings", label: "Settings" },
+  { id: "about", label: "About" },
 ];
 
 function App() {
@@ -90,6 +92,7 @@ function App() {
             config={telemetry?.state?.configuration.data ?? null}
           />
         )}
+        {tab === "about" && <AboutPage />}
       </main>
     </div>
   );
