@@ -50,6 +50,19 @@ pub fn run() {
         .setup(move |app| {
             tray::init(app.handle());
             state::spawn_poller(app.handle().clone(), poller_core, poller_interval);
+            // Wayland workaround: title bar buttons are unresponsive after a
+            // window starts hidden or is hidden and re-shown (close-to-tray
+            // does this constantly). Toggling resizable on focus restores
+            // them. https://github.com/tauri-apps/tauri/issues/11856
+            if let Some(window) = app.get_webview_window("main") {
+                let handle = window.clone();
+                window.on_window_event(move |event| {
+                    if matches!(event, tauri::WindowEvent::Focused(true)) {
+                        let _ = handle.set_resizable(false);
+                        let _ = handle.set_resizable(true);
+                    }
+                });
+            }
             Ok(())
         })
         .on_window_event(|window, event| {

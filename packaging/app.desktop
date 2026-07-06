@@ -1,0 +1,10 @@
+[Desktop Entry]
+Categories={{categories}}
+{{#if comment}}Comment={{comment}}
+{{/if}}Exec={{exec}} {{exec_arg}}
+Icon={{icon}}
+Name=Framework Fan Control
+GenericName=Fan Control
+StartupWMClass=fw-fanctrl-gui
+Terminal=false
+Type=Application

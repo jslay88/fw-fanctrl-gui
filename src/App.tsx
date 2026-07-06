@@ -29,7 +29,7 @@ function App() {
   return (
     <div className="flex h-screen flex-col">
       <header className="flex items-center gap-1 border-b border-zinc-200 px-3 py-2 dark:border-zinc-800">
-        <h1 className="mr-4 text-base font-semibold">fw-fanctrl</h1>
+        <h1 className="mr-4 text-base font-semibold">Framework Fan Control</h1>
         <nav className="flex gap-1" aria-label="Pages">
           {TABS.map(({ id, label }) => (
             <button

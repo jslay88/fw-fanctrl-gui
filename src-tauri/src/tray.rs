@@ -29,7 +29,7 @@ pub fn init(app: &AppHandle) {
 
     let tray = TrayIconBuilder::with_id(TRAY_ID)
         .icon(tray_icon())
-        .tooltip("fw-fanctrl")
+        .tooltip("Framework Fan Control")
         .menu(&menu)
         .show_menu_on_left_click(true)
         .on_menu_event(|app, event| handle_menu_event(app, event.id.as_ref()))
@@ -94,18 +94,24 @@ fn snapshot_signature(snapshot: &TelemetrySnapshot) -> String {
 
 fn tooltip(snapshot: &TelemetrySnapshot) -> String {
     match &snapshot.state {
-        Some(state) if !state.active => "fw-fanctrl: paused".to_owned(),
-        Some(state) => format!("fw-fanctrl: {}", state.strategy),
+        Some(state) if !state.active => "Framework Fan Control: paused".to_owned(),
+        Some(state) => format!("Framework Fan Control: {}", state.strategy),
         None => match snapshot.probe {
-            ProbeStatus::NotInstalled => "fw-fanctrl: not installed".to_owned(),
-            ProbeStatus::Unsupported => "fw-fanctrl: unsupported version".to_owned(),
-            _ => "fw-fanctrl: service unavailable".to_owned(),
+            ProbeStatus::NotInstalled => "fw-fanctrl is not installed".to_owned(),
+            ProbeStatus::Unsupported => "fw-fanctrl version unsupported".to_owned(),
+            _ => "fw-fanctrl service unavailable".to_owned(),
         },
     }
 }
 
 fn build_placeholder_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
-    let open = MenuItem::with_id(app, "open", "Open fw-fanctrl", true, None::<&str>)?;
+    let open = MenuItem::with_id(
+        app,
+        "open",
+        "Open Framework Fan Control",
+        true,
+        None::<&str>,
+    )?;
     let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
     Menu::with_items(app, &[&open, &PredefinedMenuItem::separator(app)?, &quit])
 }
@@ -115,7 +121,7 @@ fn build_menu(app: &AppHandle, snapshot: &TelemetrySnapshot) -> tauri::Result<Me
     menu.append(&MenuItem::with_id(
         app,
         "open",
-        "Open fw-fanctrl",
+        "Open Framework Fan Control",
         true,
         None::<&str>,
     )?)?;
