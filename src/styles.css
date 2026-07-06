@@ -1,0 +1,12 @@
+@import "tailwindcss";
+
+/* Class-based dark mode so the app can follow the OS theme or a manual override. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  color-scheme: light dark;
+}
+
+body {
+  @apply bg-zinc-100 text-zinc-900 antialiased dark:bg-zinc-950 dark:text-zinc-100;
+}
