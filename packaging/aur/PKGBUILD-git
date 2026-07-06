@@ -8,6 +8,7 @@ url="https://github.com/jslay88/fw-fanctrl-gui"
 license=('MIT')
 depends=('fw-fanctrl' 'webkit2gtk-4.1' 'gtk3' 'libappindicator-gtk3' 'openssl' 'hicolor-icon-theme')
 makedepends=('git' 'nodejs' 'npm' 'rust')
+optdepends=('gnome-shell-extension-appindicator: tray icon support on GNOME Shell')
 provides=('fw-fanctrl-gui')
 conflicts=('fw-fanctrl-gui')
 options=('!strip')
