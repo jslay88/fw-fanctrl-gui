@@ -13,8 +13,8 @@
     "windows": [
       {
         "title": "Framework Fan Control",
-        "width": 1080,
-        "height": 720,
+        "width": 1200,
+        "height": 980,
         "minWidth": 800,
         "minHeight": 560,
         "visible": false

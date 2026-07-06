@@ -50,6 +50,29 @@ export function addPoint(curve: CurvePoint[], temp: number, speed: number): Curv
   return next;
 }
 
+/**
+ * Sets a point to exact user-entered values. Unlike [`movePoint`] the
+ * temperature is not constrained by neighbors: the curve is re-sorted so
+ * temps stay ascending, and colliding temps are nudged to the nearest free
+ * integer instead of blocking the edit.
+ */
+export function setPoint(
+  curve: CurvePoint[],
+  index: number,
+  temp: number,
+  speed: number,
+): CurvePoint[] {
+  if (index < 0 || index >= curve.length) return curve;
+
+  const rest = curve.filter((_, i) => i !== index);
+  const target = findFreeTemp(rest, clamp(temp, MIN_TEMP, MAX_TEMP));
+  if (target === null) return curve;
+
+  const next = [...rest, { temp: target, speed: clamp(speed, MIN_SPEED, MAX_SPEED) }];
+  next.sort((a, b) => a.temp - b.temp);
+  return next;
+}
+
 /** Removes a point; the curve always keeps at least one point. */
 export function removePoint(curve: CurvePoint[], index: number): CurvePoint[] {
   if (curve.length <= 1 || index < 0 || index >= curve.length) return curve;

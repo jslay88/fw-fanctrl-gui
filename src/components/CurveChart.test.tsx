@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { CurveChart } from "./CurveChart";
 import { VIEW_HEIGHT, VIEW_WIDTH, speedToY, tempToX } from "./chart";
@@ -93,6 +94,93 @@ describe("CurveChart", () => {
       { temp: 0, speed: 0 },
       { temp: 85, speed: 100 },
     ]);
+  });
+
+  it("edits a point precisely via the context menu", async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<CurveChart curve={curve} onChange={onChange} />);
+
+    fireEvent.contextMenu(screen.getByTestId("curve-point-1"));
+    const dialog = screen.getByRole("dialog", { name: /edit curve point/i });
+    expect(dialog).toBeInTheDocument();
+
+    const tempInput = screen.getByLabelText("Point temperature");
+    const speedInput = screen.getByLabelText("Point speed");
+    expect(tempInput).toHaveValue(60);
+    expect(speedInput).toHaveValue(20);
+
+    await user.clear(tempInput);
+    await user.type(tempInput, "95");
+    await user.clear(speedInput);
+    await user.type(speedInput, "90");
+    await user.click(screen.getByRole("button", { name: "Set" }));
+
+    // Temp 95 crosses the 85° point, so the curve reorders.
+    expect(onChange).toHaveBeenCalledWith([
+      { temp: 0, speed: 0 },
+      { temp: 85, speed: 100 },
+      { temp: 95, speed: 90 },
+    ]);
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("deletes a point via the context menu", async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<CurveChart curve={curve} onChange={onChange} />);
+
+    fireEvent.contextMenu(screen.getByTestId("curve-point-1"));
+    await user.click(screen.getByRole("button", { name: "Delete" }));
+
+    expect(onChange).toHaveBeenCalledWith([
+      { temp: 0, speed: 0 },
+      { temp: 85, speed: 100 },
+    ]);
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("keeps the context menu inside the chart near the edges", () => {
+    render(<CurveChart curve={curve} onChange={vi.fn()} />);
+    const svg = mockChartRect();
+    const wrapper = svg.parentElement as HTMLElement;
+    wrapper.getBoundingClientRect = svg.getBoundingClientRect;
+
+    fireEvent.contextMenu(screen.getByTestId("curve-point-2"), {
+      clientX: VIEW_WIDTH - 4,
+      clientY: VIEW_HEIGHT - 4,
+    });
+
+    const dialog = screen.getByRole("dialog", { name: /edit curve point/i });
+    const left = Number.parseFloat(dialog.style.left);
+    const top = Number.parseFloat(dialog.style.top);
+    expect(left).toBeLessThanOrEqual(VIEW_WIDTH - 178);
+    expect(top).toBeLessThanOrEqual(VIEW_HEIGHT - 134);
+    expect(left).toBeGreaterThanOrEqual(0);
+    expect(top).toBeGreaterThanOrEqual(0);
+  });
+
+  it("disables delete for the last remaining point", () => {
+    render(<CurveChart curve={[{ temp: 50, speed: 50 }]} onChange={vi.fn()} />);
+    fireEvent.contextMenu(screen.getByTestId("curve-point-0"));
+    expect(screen.getByRole("button", { name: "Delete" })).toBeDisabled();
+  });
+
+  it("closes the context menu on Escape without changes", () => {
+    const onChange = vi.fn();
+    render(<CurveChart curve={curve} onChange={onChange} />);
+
+    fireEvent.contextMenu(screen.getByTestId("curve-point-1"));
+    fireEvent.keyDown(document, { key: "Escape" });
+
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it("does not open the context menu when disabled", () => {
+    render(<CurveChart curve={curve} onChange={vi.fn()} disabled />);
+    fireEvent.contextMenu(screen.getByTestId("curve-point-1"));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
   it("ignores interactions when disabled", () => {

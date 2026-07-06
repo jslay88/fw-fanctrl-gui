@@ -145,8 +145,8 @@ export function CurveEditorPage({ telemetry }: CurveEditorPageProps) {
               }}
             />
             <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
-              Drag points to shape the curve. Double-click the chart to add a point; double-click a
-              point to remove it.
+              Drag points to shape the curve. Double-click the chart to add a point; right-click a
+              point to type exact values or delete it.
             </p>
           </Card>
 

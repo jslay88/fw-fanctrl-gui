@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { addPoint, curveWarnings, isValidCurve, movePoint, removePoint, speedAt } from "./curve";
+import {
+  addPoint,
+  curveWarnings,
+  isValidCurve,
+  movePoint,
+  removePoint,
+  setPoint,
+  speedAt,
+} from "./curve";
 import type { CurvePoint } from "./types";
 
 const curve: CurvePoint[] = [
@@ -32,6 +40,38 @@ describe("movePoint", () => {
 
   it("returns the curve unchanged for an invalid index", () => {
     expect(movePoint(curve, 9, 50, 50)).toBe(curve);
+  });
+});
+
+describe("setPoint", () => {
+  it("sets exact values in place", () => {
+    const next = setPoint(curve, 1, 65, 35);
+    expect(next).toEqual([
+      { temp: 0, speed: 0 },
+      { temp: 65, speed: 35 },
+      { temp: 85, speed: 100 },
+    ]);
+  });
+
+  it("reorders when the new temp crosses other points", () => {
+    const next = setPoint(curve, 1, 95, 100);
+    expect(next.map((p) => p.temp)).toEqual([0, 85, 95]);
+    expect(next[2]).toEqual({ temp: 95, speed: 100 });
+  });
+
+  it("nudges to a free temp instead of colliding", () => {
+    const next = setPoint(curve, 1, 85, 50);
+    expect(next.map((p) => p.temp)).toEqual([0, 85, 86]);
+    expect(next[2]).toEqual({ temp: 86, speed: 50 });
+  });
+
+  it("clamps out-of-range values", () => {
+    const next = setPoint(curve, 1, 200, -10);
+    expect(next[next.length - 1]).toEqual({ temp: 100, speed: 0 });
+  });
+
+  it("returns the curve unchanged for an invalid index", () => {
+    expect(setPoint(curve, 9, 50, 50)).toBe(curve);
   });
 });
 
