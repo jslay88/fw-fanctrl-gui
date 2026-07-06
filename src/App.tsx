@@ -1,9 +1,99 @@
+import { useEffect, useRef, useState } from "react";
+import { Banner } from "./components/ui";
+import { useSettings } from "./hooks/useSettings";
+import { useTelemetry } from "./hooks/useTelemetry";
+import { useTheme } from "./hooks/useTheme";
+import { CurveEditorPage } from "./pages/CurveEditorPage";
+import { DashboardPage } from "./pages/DashboardPage";
+import { ServicePage } from "./pages/ServicePage";
+import { SettingsPage } from "./pages/SettingsPage";
+
+type Tab = "dashboard" | "curves" | "service" | "settings";
+
+const TABS: { id: Tab; label: string }[] = [
+  { id: "dashboard", label: "Dashboard" },
+  { id: "curves", label: "Fan Curves" },
+  { id: "service", label: "Service" },
+  { id: "settings", label: "Settings" },
+];
+
 function App() {
+  const [tab, setTab] = useState<Tab>("dashboard");
+  const telemetry = useTelemetry();
+  const { settings, update, loaded } = useSettings();
+  useTheme(settings.theme);
+  useInitialWindowVisibility(loaded, settings.startMinimized);
+
+  const probe = telemetry?.probe;
+
   return (
-    <main>
-      <h1>fw-fanctrl</h1>
-    </main>
+    <div className="flex h-screen flex-col">
+      <header className="flex items-center gap-1 border-b border-zinc-200 px-3 py-2 dark:border-zinc-800">
+        <h1 className="mr-4 text-base font-semibold">fw-fanctrl</h1>
+        <nav className="flex gap-1" aria-label="Pages">
+          {TABS.map(({ id, label }) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => {
+                setTab(id);
+              }}
+              className={`rounded-md px-3 py-1.5 text-sm font-medium ${
+                tab === id
+                  ? "bg-sky-600 text-white"
+                  : "text-zinc-600 hover:bg-zinc-200 dark:text-zinc-300 dark:hover:bg-zinc-800"
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </nav>
+      </header>
+
+      <main className="grow overflow-y-auto p-4">
+        {probe !== undefined && probe !== "ready" && tab !== "service" && (
+          <div className="mb-3">
+            <Banner tone="error">
+              fw-fanctrl is unavailable ({probe}). See the{" "}
+              <button
+                type="button"
+                className="underline"
+                onClick={() => {
+                  setTab("service");
+                }}
+              >
+                Service page
+              </button>{" "}
+              for details.
+            </Banner>
+          </div>
+        )}
+
+        {tab === "dashboard" && <DashboardPage telemetry={telemetry} />}
+        {tab === "curves" && <CurveEditorPage telemetry={telemetry} />}
+        {tab === "service" && <ServicePage probe={probe} />}
+        {tab === "settings" && <SettingsPage settings={settings} onUpdate={update} />}
+      </main>
+    </div>
   );
+}
+
+/**
+ * The main window starts hidden (tauri.conf.json); once settings are loaded we
+ * show it unless the user prefers starting minimized to the tray.
+ */
+function useInitialWindowVisibility(loaded: boolean, startMinimized: boolean) {
+  const applied = useRef(false);
+
+  useEffect(() => {
+    if (!loaded || applied.current) return;
+    applied.current = true;
+    if (startMinimized) return;
+
+    void import("@tauri-apps/api/window")
+      .then(({ getCurrentWindow }) => getCurrentWindow().show())
+      .catch(() => undefined);
+  }, [loaded, startMinimized]);
 }
 
 export default App;
