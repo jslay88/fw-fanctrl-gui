@@ -11,6 +11,14 @@ edition = "2021"
 name = "fw_fanctrl_gui_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+pedantic = { level = "warn", priority = -1 }
+module_name_repetitions = "allow"
+must_use_candidate = "allow"
+missing_errors_doc = "allow"
+missing_panics_doc = "allow"
+
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
 

@@ -2,5 +2,5 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 fn main() {
-    fw_fanctrl_gui_lib::run()
+    fw_fanctrl_gui_lib::run();
 }
