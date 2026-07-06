@@ -5,8 +5,10 @@ const DARK_QUERY = "(prefers-color-scheme: dark)";
 
 /**
  * Applies the resolved theme by toggling the `dark` class on <html>.
- * "system" follows the OS live via `prefers-color-scheme`, which the Tauri
- * webview keeps in sync with the desktop color scheme.
+ *
+ * "system" primarily follows Tauri's native window theme (reliable on every
+ * desktop), with the `prefers-color-scheme` media query as initial value and
+ * fallback for non-Tauri contexts such as tests.
  */
 export function useTheme(preference: ThemePreference): "light" | "dark" {
   const [systemDark, setSystemDark] = useState(() => window.matchMedia(DARK_QUERY).matches);
@@ -19,6 +21,30 @@ export function useTheme(preference: ThemePreference): "light" | "dark" {
     query.addEventListener("change", onChange);
     return () => {
       query.removeEventListener("change", onChange);
+    };
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    let unlisten: (() => void) | undefined;
+
+    void import("@tauri-apps/api/window")
+      .then(async ({ getCurrentWindow }) => {
+        const currentWindow = getCurrentWindow();
+        const theme = await currentWindow.theme();
+        if (!cancelled && theme !== null) setSystemDark(theme === "dark");
+
+        const fn = await currentWindow.onThemeChanged(({ payload }) => {
+          setSystemDark(payload === "dark");
+        });
+        if (cancelled) fn();
+        else unlisten = fn;
+      })
+      .catch(() => undefined);
+
+    return () => {
+      cancelled = true;
+      unlisten?.();
     };
   }, []);
 

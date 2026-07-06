@@ -7,8 +7,10 @@
 A graphical fan curve editor, live telemetry dashboard, and tray profile switcher for
 [fw-fanctrl](https://github.com/TamtamHero/fw-fanctrl) on Framework laptops.
 
-<!-- TODO: screenshot docs/screenshots/dashboard.png -->
-<!-- TODO: screenshot docs/screenshots/curve-editor.png -->
+![Dashboard](docs/screenshots/dashboard.png)
+
+![Curve editor](docs/screenshots/curve-editor.png)
+
 <!-- TODO: screenshot docs/screenshots/tray.png -->
 
 ## Features
