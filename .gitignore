@@ -1,0 +1,33 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+dist-ssr/
+src-tauri/target/
+src-tauri/gen/
+
+# Coverage
+coverage/
+lcov.info
+*.profraw
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+
+# Local env
+*.local
+.env
+.env.*
+
+# Editor / OS
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+*.swp
+
+# Vite cache
+.vite/
