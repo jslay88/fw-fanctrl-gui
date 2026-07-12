@@ -28,7 +28,7 @@ use crate::power::SysfsPowerReader;
 use crate::state::PollInterval;
 use crate::systemd::SystemctlClient;
 
-/// Resolves the fw-fanctrl CLI outside the AppImage `PATH` prefix.
+/// Resolves the fw-fanctrl CLI outside the `AppImage` `PATH` prefix.
 fn resolve_fw_fanctrl_binary() -> String {
     for candidate in ["/usr/bin/fw-fanctrl", "/usr/local/bin/fw-fanctrl"] {
         if std::path::Path::new(candidate).is_file() {
