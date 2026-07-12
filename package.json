@@ -19,7 +19,8 @@
     "coverage": "npm run coverage:js && npm run coverage:rust",
     "coverage:js": "vitest run --coverage",
     "coverage:rust": "cargo llvm-cov --manifest-path src-tauri/Cargo.toml --fail-under-lines 80 --ignore-filename-regex '(main|lib|tray|commands|systemctl)\\.rs'",
-    "bump": "node scripts/bump-version.mjs"
+    "bump": "node scripts/bump-version.mjs",
+    "prepare": "husky"
   },
   "dependencies": {
     "@tauri-apps/api": "^2",
@@ -45,6 +46,7 @@
     "eslint-config-prettier": "^10",
     "eslint-plugin-react-hooks": "^7",
     "eslint-plugin-react-refresh": "^0.4",
+    "husky": "^9.1.7",
     "jsdom": "^28",
     "prettier": "^3",
     "tailwindcss": "^4",

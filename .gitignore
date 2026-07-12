@@ -7,6 +7,7 @@ dist-ssr/
 src-tauri/target/
 src-tauri/gen/
 squashfs-root/
+.release-test/
 
 # Coverage
 coverage/

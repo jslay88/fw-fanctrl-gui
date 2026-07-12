@@ -131,12 +131,15 @@ in sync.
 
 ```bash
 asdf install        # Node.js + Rust pinned via .tool-versions
-npm install
+npm install         # also installs the pre-commit hook (runs npm run lint)
 npm run tauri dev   # run the app with hot reload
 npm run lint        # eslint + prettier + clippy (-D warnings) + rustfmt
 npm run test        # vitest + cargo test
 npm run coverage    # both coverage gates (80% minimum)
 ```
+
+Commits are blocked if lint fails. Use `git commit --no-verify` only when you intend to
+skip the check.
 
 On Arch, build dependencies are `webkit2gtk-4.1 libappindicator-gtk3 base-devel`; on
 Debian/Ubuntu see the package list in `.github/workflows/quality.yml`.

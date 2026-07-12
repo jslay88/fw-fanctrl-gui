@@ -40,6 +40,10 @@ npm run coverage    # coverage with 80% gates (vitest thresholds + cargo llvm-co
 npm run tauri dev   # run the app locally
 ```
 
+Git commits run `npm run lint` automatically via Husky (`.husky/pre-commit`). Hooks are
+installed on `npm install` through the `prepare` script. Skip in a pinch with
+`git commit --no-verify`.
+
 Runtimes come from asdf (`.tool-versions`). CI runs on Ubuntu and installs
 `libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libgtk-3-dev libxdo-dev patchelf`;
 locally on Arch the equivalents are `webkit2gtk-4.1 libappindicator-gtk3`.
