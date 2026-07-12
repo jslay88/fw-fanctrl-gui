@@ -60,6 +60,18 @@ Download the `.deb`, `.rpm`, or `.AppImage` from the
 sudo apt install ./fw-fanctrl-gui_*.deb
 # Fedora
 sudo dnf install ./fw-fanctrl-gui-*.rpm
+# AppImage (type2 runtime; no libfuse2 required)
+chmod +x fw-fanctrl-gui_*_amd64.AppImage
+./fw-fanctrl-gui_*_amd64.AppImage
+```
+
+The AppImage bundles the GUI only. Install [fw-fanctrl](https://github.com/TamtamHero/fw-fanctrl)
+and start its systemd service before launching. Host libraries are also required:
+`webkit2gtk-4.1`, `gtk3`, and `libappindicator-gtk3` (listed in `packaging/appimage/bundle.yml`
+inside the AppImage). On Arch you can use the AUR wrapper instead of running the file directly:
+
+```bash
+paru -S fw-fanctrl-gui-appimage
 ```
 
 ### From source

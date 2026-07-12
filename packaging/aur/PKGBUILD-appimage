@@ -1,0 +1,38 @@
+# Maintainer: Justin Slay <justin.slay@gmail.com>
+pkgname=fw-fanctrl-gui-appimage
+pkgver=@VERSION@
+pkgrel=1
+pkgdesc="Graphical fan curve editor and tray controller for fw-fanctrl (AppImage release)"
+arch=('x86_64')
+url="https://github.com/jslay88/fw-fanctrl-gui"
+license=('MIT')
+depends=('fw-fanctrl' 'webkit2gtk-4.1' 'gtk3' 'libappindicator-gtk3' 'openssl' 'hicolor-icon-theme')
+optdepends=('gnome-shell-extension-appindicator: tray icon support on GNOME Shell')
+provides=('fw-fanctrl-gui')
+conflicts=('fw-fanctrl-gui' 'fw-fanctrl-gui-bin' 'fw-fanctrl-gui-git')
+options=('!strip')
+source=(
+  "${pkgname}-${pkgver}.AppImage::${url}/releases/download/v${pkgver}/fw-fanctrl-gui_${pkgver}_amd64.AppImage"
+  "LICENSE-${pkgver}::https://raw.githubusercontent.com/jslay88/fw-fanctrl-gui/v${pkgver}/LICENSE"
+)
+sha256sums=('@SHA256@' '@LICENSE_SHA256@')
+
+package() {
+  install -Dm755 "${pkgname}-${pkgver}.AppImage" "$pkgdir/opt/fw-fanctrl-gui/fw-fanctrl-gui.AppImage"
+  install -Dm755 /dev/stdin "$pkgdir/usr/bin/fw-fanctrl-gui" <<'EOF'
+#!/usr/bin/env sh
+exec /opt/fw-fanctrl-gui/fw-fanctrl-gui.AppImage "$@"
+EOF
+  install -Dm644 /dev/stdin "$pkgdir/usr/share/applications/fw-fanctrl-gui.desktop" <<'EOF'
+[Desktop Entry]
+Categories=Utility;
+Exec=fw-fanctrl-gui
+Icon=fw-fanctrl-gui
+Name=Framework Fan Control
+GenericName=Fan Control
+StartupWMClass=fw-fanctrl-gui
+Terminal=false
+Type=Application
+EOF
+  install -Dm644 "LICENSE-${pkgver}" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

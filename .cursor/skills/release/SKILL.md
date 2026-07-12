@@ -51,9 +51,17 @@ git push origin main v<version>
 - Never move or force-push an existing tag; cut a patch release instead.
 - The AppImage build requires `NO_STRIP=true` (already set in the workflow) because
   linuxdeploy's bundled strip cannot handle modern glibc `.relr.dyn` sections.
+- After bundling, `scripts/patch-appimage.sh` strips bundled EGL/Wayland/GL libs from
+  the AppImage so WebKitGTK uses the host GPU stack (avoids blank-window
+  `EGL_BAD_PARAMETER` crashes on Arch/CachyOS and other rolling distros), embeds
+  `packaging/appimage/bundle.yml` (external runtime deps), and repacks with the
+  type2 `appimagetool` runtime so users do not need `libfuse.so.2`.
 - The AUR PKGBUILD is generated from `packaging/aur/PKGBUILD.template` by substituting
   `@VERSION@`, `@SHA256@` (of the released .deb), and `@LICENSE_SHA256@`.
 - `fw-fanctrl-gui-git` (`packaging/aur/PKGBUILD-git`) is NOT part of the release
   workflow. VCS packages self-version via `pkgver()`; it is published to the AUR
   manually, once, and only re-pushed when the build steps or dependencies change
   (regenerate `.SRCINFO` with `makepkg --printsrcinfo > .SRCINFO` when doing so).
+- `fw-fanctrl-gui-appimage` (`packaging/aur/PKGBUILD-appimage`) is also manual:
+  substitute `@VERSION@`, `@SHA256@` (of the released AppImage), and
+  `@LICENSE_SHA256@`, then publish to the AUR when a release AppImage is available.

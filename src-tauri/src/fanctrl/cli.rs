@@ -19,7 +19,14 @@ impl CliFanctrlClient {
 
     /// Runs the CLI and returns raw stdout, mapping process-level failures.
     fn run(&self, args: &[&str]) -> Result<String, FanctrlError> {
+        // AppImages export bundled libs via LD_LIBRARY_PATH (and friends).
+        // Inheriting those into the system Python fw-fanctrl install breaks
+        // stdlib loading ("No module named 'encodings'") on some hosts.
         let output = Command::new(&self.binary)
+            .env_remove("LD_LIBRARY_PATH")
+            .env_remove("LD_PRELOAD")
+            .env_remove("PYTHONHOME")
+            .env_remove("PYTHONPATH")
             .arg("--output-format")
             .arg("JSON")
             .args(args)

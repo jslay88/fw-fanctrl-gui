@@ -28,10 +28,20 @@ use crate::power::SysfsPowerReader;
 use crate::state::PollInterval;
 use crate::systemd::SystemctlClient;
 
+/// Resolves the fw-fanctrl CLI outside the AppImage `PATH` prefix.
+fn resolve_fw_fanctrl_binary() -> String {
+    for candidate in ["/usr/bin/fw-fanctrl", "/usr/local/bin/fw-fanctrl"] {
+        if std::path::Path::new(candidate).is_file() {
+            return candidate.to_owned();
+        }
+    }
+    "fw-fanctrl".to_owned()
+}
+
 /// Builds and runs the Tauri application.
 pub fn run() {
     let core = Arc::new(AppCore::new(
-        Arc::new(CliFanctrlClient::new("fw-fanctrl")),
+        Arc::new(CliFanctrlClient::new(resolve_fw_fanctrl_binary())),
         Arc::new(SystemctlClient),
         Arc::new(SysfsHwmonReader::default()),
         Arc::new(SysfsPowerReader::default()),

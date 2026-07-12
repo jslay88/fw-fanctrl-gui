@@ -1,0 +1,24 @@
+# Runtime dependency manifest for the fw-fanctrl-gui AppImage.
+# Graphics (Mesa/EGL/Wayland) are intentionally not bundled; WebKitGTK uses the host GPU stack.
+version: 1
+app: fw-fanctrl-gui
+external_packages:
+  arch:
+    - fw-fanctrl
+    - webkit2gtk-4.1
+    - gtk3
+    - libappindicator-gtk3
+    - openssl
+    - hicolor-icon-theme
+  debian:
+    - fw-fanctrl
+    - libwebkit2gtk-4.1-0
+    - libgtk-3-0
+    - libappindicator3-1
+  fedora:
+    - fw-fanctrl
+    - webkit2gtk4.1
+    - gtk3
+    - libappindicator-gtk3
+    - openssl-libs
+    - hicolor-icon-theme

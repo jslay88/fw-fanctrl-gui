@@ -77,3 +77,6 @@ and push the tag. AUR publishing requires the `AUR_USERNAME`, `AUR_EMAIL`, and
   `strategyOnDischarging`; the UI guards this.
 - GNOME needs the AppIndicator extension for the tray icon; this is a GNOME limitation,
   not a bug.
+- AppImages are post-processed with `scripts/patch-appimage.sh` (strip bundled GPU libs,
+  embed `packaging/appimage/bundle.yml`, repack as type2). They require host `fw-fanctrl`
+  and GTK/WebKit libraries; see `packaging/aur/PKGBUILD-appimage` for the Arch wrapper.

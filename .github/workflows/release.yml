@@ -60,18 +60,27 @@ jobs:
       - name: Install npm dependencies
         run: npm ci
 
-      - name: Build and publish GitHub release
-        uses: tauri-apps/tauri-action@v0
+      - name: Build bundles
+        run: npm run tauri -- build
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           # linuxdeploy's bundled strip chokes on .relr.dyn sections (modern glibc)
           NO_STRIP: "true"
+
+      - name: Patch AppImage for host GPU compatibility
+        run: chmod +x scripts/patch-appimage.sh && ./scripts/patch-appimage.sh
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
         with:
-          tagName: ${{ github.ref_name }}
-          releaseName: fw-fanctrl-gui ${{ github.ref_name }}
-          releaseBody: See CHANGELOG in the commit history for details.
-          releaseDraft: false
+          tag_name: ${{ github.ref_name }}
+          name: fw-fanctrl-gui ${{ github.ref_name }}
+          body: See the commit history for details.
+          draft: false
           prerelease: false
+          files: |
+            src-tauri/target/release/bundle/deb/*.deb
+            src-tauri/target/release/bundle/rpm/*.rpm
+            src-tauri/target/release/bundle/appimage/*.AppImage
 
   publish-aur:
     needs: build-release
