@@ -15,12 +15,6 @@
       not bundle the fan control daemon or a host graphics stack (Mesa/EGL/Wayland).
     </p>
   </description>
-  <launchable type="desktop-id">dev.jslay.fw-fanctrl-gui.desktop</launchable>
+  <launchable type="desktop-id">fw-fanctrl-gui.desktop</launchable>
   <url type="homepage">https://github.com/jslay88/fw-fanctrl-gui</url>
-  <provides>
-    <binary>fw-fanctrl-gui</binary>
-  </provides>
-  <requires>
-    <binary>fw-fanctrl</binary>
-  </requires>
 </component>

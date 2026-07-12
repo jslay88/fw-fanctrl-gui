@@ -40,8 +40,8 @@ find "$workdir/squashfs-root" \( -type f -o -type l \) \( \
 \) -delete
 
 cp "$root_dir/packaging/appimage/bundle.yml" "$workdir/squashfs-root/.bundle.yml"
-install -Dm644 "$root_dir/packaging/appimage/fw-fanctrl-gui.appdata.xml" \
-  "$workdir/squashfs-root/usr/share/metainfo/fw-fanctrl-gui.appdata.xml"
+install -Dm644 "$root_dir/packaging/appimage/dev.jslay.fw-fanctrl-gui.metainfo.xml" \
+  "$workdir/squashfs-root/usr/share/metainfo/dev.jslay.fw-fanctrl-gui.metainfo.xml"
 
 tool="$workdir/appimagetool.AppImage"
 if [[ ! -f "$tool" ]]; then
