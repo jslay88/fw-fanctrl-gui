@@ -1,6 +1,6 @@
 [package]
 name = "fw-fanctrl-gui"
-version = "0.1.1"
+version = "0.2.0"
 description = "GUI for fw-fanctrl: fan curves for Framework laptops"
 authors = ["jslay"]
 license = "MIT"
