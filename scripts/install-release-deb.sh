@@ -5,7 +5,6 @@ set -euo pipefail
 
 version="${1:-}"
 repo="jslay88/fw-fanctrl-gui"
-root_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 workdir="$(mktemp -d)"
 trap 'rm -rf "$workdir"' EXIT
 
@@ -13,15 +12,16 @@ if [[ -z "$version" ]]; then
   version="$(curl -fsSL "https://api.github.com/repos/${repo}/releases/latest" | jq -r .tag_name | sed 's/^v//')"
 fi
 
-deb="fw-fanctrl-gui_${version}_amd64.deb"
-url="https://github.com/${repo}/releases/download/v${version}/${deb}"
+deb="$workdir/fw-fanctrl-gui.deb"
+url="https://github.com/${repo}/releases/download/v${version}/fw-fanctrl-gui_${version}_amd64.deb"
 
 echo "Downloading ${url}"
-curl -fsSL -o "${workdir}/${deb}" "${url}"
-ar x "${workdir}/${deb}" data.tar.gz
-mv data.tar.gz "${workdir}/data.tar.gz"
+curl -fsSL -o "$deb" "$url"
+# Releases up to 0.1.1 compress the payload with gzip, later ones with xz.
+payload="$(ar t "$deb" | grep '^data\.tar\.')"
+ar p "$deb" "$payload" >"$workdir/$payload"
 
 echo "Requesting admin rights to install v${version} under /usr ..."
-pkexec tar -xzf "${workdir}/data.tar.gz" -C /
+pkexec tar -xf "$workdir/$payload" -C /
 
 echo "Installed fw-fanctrl-gui ${version} to /usr/bin/fw-fanctrl-gui"

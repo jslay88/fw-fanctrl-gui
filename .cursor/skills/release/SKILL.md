@@ -17,14 +17,13 @@ updated `fw-fanctrl-gui-bin` PKGBUILD to the AUR.
 
 ```bash
 git status --short          # must be empty
-npm run lint && npm run test
+make lint test
 ```
 
-2. Bump the version (updates `package.json`, `src-tauri/Cargo.toml`,
-   `src-tauri/tauri.conf.json`, and both lockfiles):
+2. Bump the version (updates `Cargo.toml` and `Cargo.lock`):
 
 ```bash
-npm run bump -- <version>   # e.g. 0.2.0 — no leading "v"
+make bump VERSION=<version> # e.g. 0.2.0 — no leading "v"
 ```
 
 3. Commit, tag (signed — all commits and tags in this repo are GPG-signed), and push:
@@ -36,7 +35,7 @@ git push origin main v<version>
 ```
 
 4. Watch the release run: `gh run watch` or check the Actions tab. The `version-check`
-   job fails fast if the tag does not match all three version files.
+   job fails fast if the tag does not match `Cargo.toml`.
 
 ## Requirements
 
@@ -49,13 +48,15 @@ git push origin main v<version>
 ## Gotchas
 
 - Never move or force-push an existing tag; cut a patch release instead.
-- The AppImage build requires `NO_STRIP=true` (already set in the workflow) because
-  linuxdeploy's bundled strip cannot handle modern glibc `.relr.dyn` sections.
-- After bundling, `scripts/patch-appimage.sh` strips bundled EGL/Wayland/GL libs from
-  the AppImage so WebKitGTK uses the host GPU stack (avoids blank-window
-  `EGL_BAD_PARAMETER` crashes on Arch/CachyOS and other rolling distros), embeds
-  `packaging/appimage/bundle.yml` (external runtime deps), and repacks with the
-  type2 `appimagetool` runtime so users do not need `libfuse.so.2`.
+- Build release packages in CI, not locally. `cargo deb` needs `dpkg-shlibdeps` to fill in
+  the linked libraries, and the binary requires at least the glibc it was built with.
+- The release asset names set in the `Makefile` are an interface: the AUR PKGBUILDs and
+  `scripts/install-release-deb.sh` download them by name.
+- `cargo deb` compresses the payload with xz, and `packaging/aur/PKGBUILD.template`
+  extracts `data.tar.xz`. Change both together.
+- `scripts/build-appimage.sh` packs the app without any libraries and downloads the
+  continuous `appimagetool`, whose type2 runtime does not need `libfuse.so.2`. Host
+  dependencies are listed in `packaging/appimage/bundle.yml`, embedded in the AppImage.
 - The AUR PKGBUILD is generated from `packaging/aur/PKGBUILD.template` by substituting
   `@VERSION@`, `@SHA256@` (of the released .deb), and `@LICENSE_SHA256@`.
 - `fw-fanctrl-gui-git` (`packaging/aur/PKGBUILD-git`) is NOT part of the release

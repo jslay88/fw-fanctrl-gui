@@ -6,8 +6,23 @@ pkgdesc="Graphical fan curve editor and tray controller for fw-fanctrl on Framew
 arch=('x86_64')
 url="https://github.com/jslay88/fw-fanctrl-gui"
 license=('MIT')
-depends=('fw-fanctrl' 'webkit2gtk-4.1' 'gtk3' 'libappindicator-gtk3' 'openssl' 'hicolor-icon-theme')
-optdepends=('gnome-shell-extension-appindicator: tray icon support on GNOME Shell')
+depends=(
+  'fw-fanctrl'
+  'glibc'
+  'hicolor-icon-theme'
+  'libgcc'
+  'libglvnd'
+  'libxcb'
+  'libxkbcommon'
+  'libxkbcommon-x11'
+  'vulkan-icd-loader'
+  'wayland'
+)
+optdepends=(
+  'gnome-shell-extension-appindicator: tray icon support on GNOME Shell'
+  'vulkan-driver: Vulkan rendering instead of OpenGL'
+  'xdg-desktop-portal: import and export file dialogs'
+)
 provides=('fw-fanctrl-gui')
 conflicts=('fw-fanctrl-gui')
 options=('!strip')
@@ -18,6 +33,6 @@ source=(
 sha256sums=('@SHA256@' '@LICENSE_SHA256@')
 
 package() {
-  tar -xf data.tar.gz -C "$pkgdir"
+  tar -xf data.tar.xz -C "$pkgdir"
   install -Dm644 "LICENSE-${pkgver}" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
 }

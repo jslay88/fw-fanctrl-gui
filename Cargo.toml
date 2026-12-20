@@ -1,0 +1,98 @@
+[package]
+name = "fw-fanctrl-gui"
+version = "0.2.0"
+description = "GUI for fw-fanctrl: fan curves for Framework laptops"
+authors = ["jslay"]
+license = "MIT"
+repository = "https://github.com/jslay88/fw-fanctrl-gui"
+edition = "2021"
+rust-version = "1.100"
+
+[lib]
+name = "fw_fanctrl_gui"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+pedantic = { level = "warn", priority = -1 }
+module_name_repetitions = "allow"
+must_use_candidate = "allow"
+missing_errors_doc = "allow"
+missing_panics_doc = "allow"
+
+[dependencies]
+futures = "0.3"
+gpui-kit = "1"
+indexmap = { version = "2", features = ["serde"] }
+ksni = { version = "0.3", default-features = false, features = ["async-io", "blocking"] }
+png = "0.18"
+rustix = { version = "1", features = ["process"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+thiserror = "2"
+zbus = { version = "5", default-features = false, features = ["async-io", "blocking-api"] }
+
+[dev-dependencies]
+gpui-kit = { version = "1", features = ["test-support"] }
+mockall = "0.13"
+tempfile = "3"
+
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
+
+[profile.release]
+lto = "fat"
+codegen-units = 1
+opt-level = "s"
+panic = "abort"
+strip = "symbols"
+
+[package.metadata.deb]
+maintainer = "jslay"
+copyright = "jslay"
+license-file = ["LICENSE", "0"]
+extended-description = """
+Graphical fan curve editor, live telemetry dashboard, and tray profile switcher \
+for the fw-fanctrl service on Framework laptops."""
+revision = ""
+section = "utils"
+# $auto covers linked libraries; the rest are loaded at run time.
+depends = "$auto, libwayland-client0, libwayland-egl1, libegl1, libvulkan1"
+recommends = "mesa-vulkan-drivers, xdg-desktop-portal"
+assets = [
+    ["target/release/fw-fanctrl-gui", "usr/bin/", "755"],
+    ["packaging/fw-fanctrl-gui.desktop", "usr/share/applications/", "644"],
+    ["packaging/dev.jslay.fw-fanctrl-gui.metainfo.xml", "usr/share/metainfo/", "644"],
+    ["assets/icons/32x32.png", "usr/share/icons/hicolor/32x32/apps/fw-fanctrl-gui.png", "644"],
+    ["assets/icons/64x64.png", "usr/share/icons/hicolor/64x64/apps/fw-fanctrl-gui.png", "644"],
+    ["assets/icons/128x128.png", "usr/share/icons/hicolor/128x128/apps/fw-fanctrl-gui.png", "644"],
+    ["assets/icons/128x128@2x.png", "usr/share/icons/hicolor/256x256/apps/fw-fanctrl-gui.png", "644"],
+]
+
+[package.metadata.generate-rpm]
+release = "1"
+require-sh = false
+assets = [
+    { source = "target/release/fw-fanctrl-gui", dest = "/usr/bin/fw-fanctrl-gui", mode = "755" },
+    { source = "packaging/fw-fanctrl-gui.desktop", dest = "/usr/share/applications/fw-fanctrl-gui.desktop", mode = "644" },
+    { source = "packaging/dev.jslay.fw-fanctrl-gui.metainfo.xml", dest = "/usr/share/metainfo/dev.jslay.fw-fanctrl-gui.metainfo.xml", mode = "644" },
+    { source = "assets/icons/32x32.png", dest = "/usr/share/icons/hicolor/32x32/apps/fw-fanctrl-gui.png", mode = "644" },
+    { source = "assets/icons/64x64.png", dest = "/usr/share/icons/hicolor/64x64/apps/fw-fanctrl-gui.png", mode = "644" },
+    { source = "assets/icons/128x128.png", dest = "/usr/share/icons/hicolor/128x128/apps/fw-fanctrl-gui.png", mode = "644" },
+    { source = "assets/icons/128x128@2x.png", dest = "/usr/share/icons/hicolor/256x256/apps/fw-fanctrl-gui.png", mode = "644" },
+    { source = "LICENSE", dest = "/usr/share/licenses/fw-fanctrl-gui/LICENSE", mode = "644" },
+]
+
+# Loaded at run time, so automatic dependency detection cannot see them.
+[package.metadata.generate-rpm.requires]
+hicolor-icon-theme = "*"
+libglvnd-egl = "*"
+libwayland-client = "*"
+libwayland-egl = "*"
+vulkan-loader = "*"
+
+[package.metadata.generate-rpm.recommends]
+mesa-vulkan-drivers = "*"
+xdg-desktop-portal = "*"

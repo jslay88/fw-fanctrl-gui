@@ -17,57 +17,25 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Verify tag matches project versions
+      - name: Verify tag matches the crate version
         run: |
           TAG_VERSION="${GITHUB_REF_NAME#v}"
-          PKG_VERSION="$(jq -r .version package.json)"
-          CONF_VERSION="$(jq -r .version src-tauri/tauri.conf.json)"
-          CARGO_VERSION="$(grep -m1 '^version' src-tauri/Cargo.toml | cut -d'"' -f2)"
-          echo "tag=$TAG_VERSION package.json=$PKG_VERSION tauri.conf.json=$CONF_VERSION Cargo.toml=$CARGO_VERSION"
-          test "$TAG_VERSION" = "$PKG_VERSION"
-          test "$TAG_VERSION" = "$CONF_VERSION"
+          CARGO_VERSION="$(grep -m1 '^version' Cargo.toml | cut -d'"' -f2)"
+          echo "tag=$TAG_VERSION Cargo.toml=$CARGO_VERSION"
           test "$TAG_VERSION" = "$CARGO_VERSION"
 
-  build-release:
+  package:
     needs: [quality, version-check]
+    uses: ./.github/workflows/package.yml
+
+  publish-release:
+    needs: package
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-
-      - name: Install system dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y \
-            libwebkit2gtk-4.1-dev \
-            libayatana-appindicator3-dev \
-            librsvg2-dev \
-            libgtk-3-dev \
-            libxdo-dev \
-            patchelf \
-            build-essential
-
-      - uses: actions/setup-node@v6
+      - uses: actions/download-artifact@v8
         with:
-          node-version-file: .tool-versions
-          cache: npm
-
-      - uses: dtolnay/rust-toolchain@stable
-
-      - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: src-tauri
-
-      - name: Install npm dependencies
-        run: npm ci
-
-      - name: Build bundles
-        run: npm run tauri -- build
-        env:
-          # linuxdeploy's bundled strip chokes on .relr.dyn sections (modern glibc)
-          NO_STRIP: "true"
-
-      - name: Patch AppImage for host GPU compatibility
-        run: chmod +x scripts/patch-appimage.sh && ./scripts/patch-appimage.sh
+          name: bundles
+          path: bundles
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
@@ -76,14 +44,17 @@ jobs:
           name: fw-fanctrl-gui ${{ github.ref_name }}
           body: See the commit history for details.
           draft: false
-          prerelease: false
+          prerelease: ${{ contains(github.ref_name, '-') }}
+          fail_on_unmatched_files: true
           files: |
-            src-tauri/target/release/bundle/deb/*.deb
-            src-tauri/target/release/bundle/rpm/*.rpm
-            src-tauri/target/release/bundle/appimage/*.AppImage
+            bundles/*.deb
+            bundles/*.rpm
+            bundles/*.AppImage
 
   publish-aur:
-    needs: build-release
+    needs: publish-release
+    # The AUR has no pre-releases, and pkgver does not allow hyphens.
+    if: ${{ !contains(github.ref_name, '-') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7

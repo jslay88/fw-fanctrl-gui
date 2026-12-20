@@ -6,8 +6,23 @@ pkgdesc="Graphical fan curve editor and tray controller for fw-fanctrl (AppImage
 arch=('x86_64')
 url="https://github.com/jslay88/fw-fanctrl-gui"
 license=('MIT')
-depends=('fw-fanctrl' 'webkit2gtk-4.1' 'gtk3' 'libappindicator-gtk3' 'openssl' 'hicolor-icon-theme')
-optdepends=('gnome-shell-extension-appindicator: tray icon support on GNOME Shell')
+depends=(
+  'fw-fanctrl'
+  'glibc'
+  'hicolor-icon-theme'
+  'libgcc'
+  'libglvnd'
+  'libxcb'
+  'libxkbcommon'
+  'libxkbcommon-x11'
+  'vulkan-icd-loader'
+  'wayland'
+)
+optdepends=(
+  'gnome-shell-extension-appindicator: tray icon support on GNOME Shell'
+  'vulkan-driver: Vulkan rendering instead of OpenGL'
+  'xdg-desktop-portal: import and export file dialogs'
+)
 provides=('fw-fanctrl-gui')
 conflicts=('fw-fanctrl-gui' 'fw-fanctrl-gui-bin' 'fw-fanctrl-gui-git')
 options=('!strip')
@@ -17,22 +32,20 @@ source=(
 )
 sha256sums=('@SHA256@' '@LICENSE_SHA256@')
 
+prepare() {
+  chmod +x "${pkgname}-${pkgver}.AppImage"
+  "./${pkgname}-${pkgver}.AppImage" --appimage-extract 'usr/share/*'
+  # The extractor creates directories that only the owner can enter.
+  chmod -R u=rwX,go=rX squashfs-root
+}
+
 package() {
   install -Dm755 "${pkgname}-${pkgver}.AppImage" "$pkgdir/opt/fw-fanctrl-gui/fw-fanctrl-gui.AppImage"
   install -Dm755 /dev/stdin "$pkgdir/usr/bin/fw-fanctrl-gui" <<'EOF'
 #!/usr/bin/env sh
 exec /opt/fw-fanctrl-gui/fw-fanctrl-gui.AppImage "$@"
 EOF
-  install -Dm644 /dev/stdin "$pkgdir/usr/share/applications/fw-fanctrl-gui.desktop" <<'EOF'
-[Desktop Entry]
-Categories=Utility;
-Exec=fw-fanctrl-gui
-Icon=fw-fanctrl-gui
-Name=Framework Fan Control
-GenericName=Fan Control
-StartupWMClass=fw-fanctrl-gui
-Terminal=false
-Type=Application
-EOF
+  install -dm755 "$pkgdir/usr/share"
+  cp -r squashfs-root/usr/share/{applications,icons,metainfo} "$pkgdir/usr/share/"
   install -Dm644 "LICENSE-${pkgver}" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
 }

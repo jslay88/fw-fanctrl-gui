@@ -1,0 +1,59 @@
+name: Package
+
+on:
+  workflow_call:
+
+jobs:
+  bundles:
+    # The packages require at least the glibc of this image.
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential \
+            libfontconfig-dev \
+            libfreetype-dev \
+            libxcb1-dev \
+            libxkbcommon-dev \
+            libxkbcommon-x11-dev \
+            pkg-config
+
+      - name: Read Rust version
+        id: rust
+        run: echo "version=$(awk '$1 == "rust" { print $2 }' .tool-versions)" >> "$GITHUB_OUTPUT"
+
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ steps.rust.outputs.version }}
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Install packaging tools
+        uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-deb,cargo-generate-rpm
+
+      - name: Build bundles
+        run: make bundle
+
+      - name: Check that older distributions can run it
+        run: |
+          newest="$(objdump -T target/release/fw-fanctrl-gui | grep -o 'GLIBC_[0-9.]*' | sort -Vu | tail -n1)"
+          echo "Requires $newest"
+          test "$(printf '%s\n' "$newest" GLIBC_2.39 | sort -V | tail -n1)" = GLIBC_2.39
+
+      - name: Check that the deb installs
+        run: |
+          sudo apt-get install -y ./target/bundle/*.deb
+          ! ldd /usr/bin/fw-fanctrl-gui | grep 'not found'
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: bundles
+          path: target/bundle/
+          if-no-files-found: error
+          retention-days: 7

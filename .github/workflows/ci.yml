@@ -13,3 +13,6 @@ concurrency:
 jobs:
   quality:
     uses: ./.github/workflows/quality.yml
+
+  package:
+    uses: ./.github/workflows/package.yml
