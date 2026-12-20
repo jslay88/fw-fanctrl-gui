@@ -117,6 +117,7 @@ and `AUR_SSH_PRIVATE_KEY` repository secrets.
 - The binary links only libxcb, libxkbcommon, and libxkbcommon-x11 beyond libc; Wayland, EGL,
   and Vulkan are loaded at run time, so packaging tools cannot detect them and they are
   listed by hand in `Cargo.toml`, `packaging/aur/`, and `packaging/appimage/bundle.yml`.
+  Vulkan is optional: without its loader the app renders with OpenGL.
 - The AppImage bundles no libraries (`scripts/build-appimage.sh`) and requires host
   `fw-fanctrl`; see `packaging/aur/PKGBUILD-appimage` for the Arch wrapper.
 - Released packages are built on the oldest supported Ubuntu image, because the binary

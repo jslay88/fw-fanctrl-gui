@@ -15,7 +15,6 @@ depends=(
   'libxcb'
   'libxkbcommon'
   'libxkbcommon-x11'
-  'vulkan-icd-loader'
   'wayland'
 )
 optdepends=(

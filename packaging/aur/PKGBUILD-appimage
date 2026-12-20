@@ -7,6 +7,7 @@ arch=('x86_64')
 url="https://github.com/jslay88/fw-fanctrl-gui"
 license=('MIT')
 depends=(
+  'fuse3'
   'fw-fanctrl'
   'glibc'
   'hicolor-icon-theme'
@@ -15,7 +16,6 @@ depends=(
   'libxcb'
   'libxkbcommon'
   'libxkbcommon-x11'
-  'vulkan-icd-loader'
   'wayland'
 )
 optdepends=(

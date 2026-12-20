@@ -12,7 +12,7 @@ external_packages:
     - libxkbcommon-x11
     - wayland
     - libglvnd
-    - vulkan-icd-loader
+    - fuse3
   debian:
     - fw-fanctrl
     - libxcb1
@@ -21,7 +21,7 @@ external_packages:
     - libwayland-client0
     - libwayland-egl1
     - libegl1
-    - libvulkan1
+    - fuse3
   fedora:
     - fw-fanctrl
     - libxcb
@@ -30,4 +30,4 @@ external_packages:
     - libwayland-client
     - libwayland-egl
     - libglvnd-egl
-    - vulkan-loader
+    - fuse3
