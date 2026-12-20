@@ -1,23 +1,22 @@
-# Dependencies
-node_modules/
-
 # Build output
-dist/
-dist-ssr/
-src-tauri/target/
-src-tauri/gen/
+/target/
 squashfs-root/
 .release-test/
 
+# Left in the working tree when switching from 0.1 releases
+/node_modules/
+/dist/
+/src-tauri/
+/.husky/
+
 # Coverage
-coverage/
+/coverage/
 lcov.info
 *.profraw
 
 # Logs
 logs/
 *.log
-npm-debug.log*
 
 # Local env
 *.local
@@ -30,6 +29,3 @@ npm-debug.log*
 .idea/
 .DS_Store
 *.swp
-
-# Vite cache
-.vite/

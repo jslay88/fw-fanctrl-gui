@@ -1,24 +1,33 @@
 # Runtime dependency manifest for the fw-fanctrl-gui AppImage.
-# Graphics (Mesa/EGL/Wayland) are intentionally not bundled; WebKitGTK uses the host GPU stack.
+# The AppImage holds only the app; every library comes from the host. The graphics stack must
+# match the host's driver, and libxkbcommon-x11 shares internal structures with libxkbcommon,
+# so mixing bundled and host copies of either is unsafe.
 version: 1
 app: fw-fanctrl-gui
 external_packages:
   arch:
     - fw-fanctrl
-    - webkit2gtk-4.1
-    - gtk3
-    - libappindicator-gtk3
-    - openssl
-    - hicolor-icon-theme
+    - libxcb
+    - libxkbcommon
+    - libxkbcommon-x11
+    - wayland
+    - libglvnd
+    - vulkan-icd-loader
   debian:
     - fw-fanctrl
-    - libwebkit2gtk-4.1-0
-    - libgtk-3-0
-    - libappindicator3-1
+    - libxcb1
+    - libxkbcommon0
+    - libxkbcommon-x11-0
+    - libwayland-client0
+    - libwayland-egl1
+    - libegl1
+    - libvulkan1
   fedora:
     - fw-fanctrl
-    - webkit2gtk4.1
-    - gtk3
-    - libappindicator-gtk3
-    - openssl-libs
-    - hicolor-icon-theme
+    - libxcb
+    - libxkbcommon
+    - libxkbcommon-x11
+    - libwayland-client
+    - libwayland-egl
+    - libglvnd-egl
+    - vulkan-loader

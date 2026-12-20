@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Framework Fan Control
+GenericName=Fan Control
+Comment=GUI for fw-fanctrl: fan curves for Framework laptops
+Exec=fw-fanctrl-gui
+Icon=fw-fanctrl-gui
+Terminal=false
+Categories=Utility;
+StartupWMClass=fw-fanctrl-gui

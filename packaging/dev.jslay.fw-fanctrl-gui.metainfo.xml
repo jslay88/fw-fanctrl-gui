@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>dev.jslay.fw-fanctrl-gui</id>
+  <name>Framework Fan Control</name>
+  <summary>GUI for fw-fanctrl on Framework laptops</summary>
+  <metadata_license>MIT</metadata_license>
+  <project_license>MIT</project_license>
+  <description>
+    <p>
+      Graphical fan curve editor, live telemetry dashboard, and tray profile switcher for the
+      fw-fanctrl service on Framework laptops.
+    </p>
+    <p>
+      Requires fw-fanctrl and its systemd service, which are not part of this package.
+    </p>
+  </description>
+  <launchable type="desktop-id">fw-fanctrl-gui.desktop</launchable>
+  <url type="homepage">https://github.com/jslay88/fw-fanctrl-gui</url>
+</component>
