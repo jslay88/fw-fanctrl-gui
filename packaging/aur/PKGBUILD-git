@@ -1,6 +1,6 @@
 # Maintainer: Justin Slay <justin.slay@gmail.com>
 pkgname=fw-fanctrl-gui-git
-pkgver=0.1.0.r0.g0000000
+pkgver=0.2.0.r0.g9a3fdd9
 pkgrel=1
 pkgdesc="Graphical fan curve editor and tray controller for fw-fanctrl on Framework laptops (git)"
 arch=('x86_64')
@@ -15,7 +15,6 @@ depends=(
   'libxcb'
   'libxkbcommon'
   'libxkbcommon-x11'
-  'vulkan-icd-loader'
   'wayland'
 )
 makedepends=('cargo' 'fontconfig' 'freetype2' 'git')
@@ -26,7 +25,9 @@ optdepends=(
 )
 provides=('fw-fanctrl-gui')
 conflicts=('fw-fanctrl-gui')
-options=('!strip')
+# makepkg's LTO flags turn the C code in wayland-backend into objects that the
+# linker Rust uses cannot read.
+options=('!lto' '!strip')
 source=("git+${url}.git")
 sha256sums=('SKIP')
 

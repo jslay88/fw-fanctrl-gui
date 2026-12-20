@@ -59,7 +59,7 @@ for the fw-fanctrl service on Framework laptops."""
 revision = ""
 section = "utils"
 # $auto covers linked libraries; the rest are loaded at run time.
-depends = "$auto, libwayland-client0, libwayland-egl1, libegl1, libvulkan1"
+depends = "$auto, libwayland-client0, libwayland-egl1, libegl1"
 recommends = "mesa-vulkan-drivers, xdg-desktop-portal"
 assets = [
     ["target/release/fw-fanctrl-gui", "usr/bin/", "755"],
@@ -91,7 +91,6 @@ hicolor-icon-theme = "*"
 libglvnd-egl = "*"
 libwayland-client = "*"
 libwayland-egl = "*"
-vulkan-loader = "*"
 
 [package.metadata.generate-rpm.recommends]
 mesa-vulkan-drivers = "*"

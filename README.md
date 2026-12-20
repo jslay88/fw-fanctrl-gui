@@ -59,7 +59,7 @@ Download the `.deb`, `.rpm`, or `.AppImage` from the
 sudo apt install ./fw-fanctrl-gui_*.deb
 # Fedora
 sudo dnf install ./fw-fanctrl-gui-*.rpm
-# AppImage (type2 runtime; no libfuse2 required)
+# AppImage (needs fusermount3 from fuse3, but not libfuse2)
 chmod +x fw-fanctrl-gui_*_amd64.AppImage
 ./fw-fanctrl-gui_*_amd64.AppImage
 ```
@@ -67,12 +67,7 @@ chmod +x fw-fanctrl-gui_*_amd64.AppImage
 The AppImage bundles the GUI only. Install [fw-fanctrl](https://github.com/TamtamHero/fw-fanctrl)
 and start its systemd service before launching. The host libraries it uses are listed under
 [Requirements](#requirements) and in `packaging/appimage/bundle.yml` inside the AppImage; desktops
-usually have all of them. On Arch you can use the AUR wrapper instead of running the
-file directly:
-
-```bash
-paru -S fw-fanctrl-gui-appimage
-```
+usually have all of them.
 
 ### From source
 
@@ -92,10 +87,10 @@ sudo make install     # installs to /usr/local; set PREFIX to change it
 - A desktop with StatusNotifierItem tray support. KDE Plasma works out of the box;
   GNOME needs the
   [AppIndicator extension](https://extensions.gnome.org/extension/615/appindicator-support/).
-- A Vulkan or OpenGL driver
+- A Vulkan or OpenGL driver. Vulkan is used when its driver is installed
 - glibc 2.39 or newer for the prebuilt packages (Ubuntu 24.04, Debian 13, Fedora 40)
 - Runtime libraries (pulled in automatically by the packages above): libxcb, libxkbcommon,
-  libxkbcommon-x11, and the Wayland client, EGL, and Vulkan loader libraries
+  libxkbcommon-x11, and the Wayland client and EGL libraries
 - `xdg-desktop-portal` with a backend for your desktop, for the import/export file dialogs
 
 ## Usage
